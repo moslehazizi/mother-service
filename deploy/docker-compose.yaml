@@ -4,7 +4,7 @@ services:
         container_name: challenge-mother-service
         restart: unless-stopped
         ports:
-            - "8888:8080"
+            - "8080:8080"
         # env_file:
         #     - ../.env
         networks:
