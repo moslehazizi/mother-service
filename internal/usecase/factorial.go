@@ -2,11 +2,13 @@ package usecase
 
 import (
 	"context"
+	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository"
+	"mother-service/pkg"
 )
 
 type FactorialService interface {
-	Calculate(ctx context.Context, number int64) (int64, error)
+	CaculateAndSave(ctx context.Context, number uint) (uint, error)
 }
 
 type factorialService struct {
@@ -19,6 +21,25 @@ func NewFactorialService(factorialRepo repository.FactorialRepository) Factorial
 	}
 }
 
-func (service *factorialService) Calculate(ctx context.Context, number int64) (int64, error) {
-	return 0, nil
+func (service *factorialService) CaculateAndSave(ctx context.Context, number uint) (uint, error) {
+	// Calcaulate factorial
+	output, err := pkg.CalculateFactorial(number)
+	if err != nil {
+		return 0, err
+	}
+
+	// save to repository
+	factorialEnt := &entity.Factorial{
+		Input:  number,
+		Output: output,
+	}
+
+	return output, nil
+	// TODO: Save to Repo later
+	err = service.factorialRepo.Create(ctx, factorialEnt)
+	if err != nil {
+		return 0, err
+	}
+
+	return output, nil
 }

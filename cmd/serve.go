@@ -5,7 +5,7 @@ package cmd
 
 import (
 	"fmt"
-	"net/http"
+	"mother-service/internal/server"
 
 	"github.com/spf13/cobra"
 )
@@ -22,7 +22,8 @@ This application is a tool to generate the needed files
 to quickly create a Cobra application.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		fmt.Println("serve called")
-		http.ListenAndServe(":8080", nil)
+		server.Serve()
+		// http.ListenAndServe(":8080", nil)
 	},
 }
 
