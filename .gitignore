@@ -28,7 +28,7 @@ env
 # IDE files
 .vscode/
 .idea/
-.idea
+/.idea/
 *.swp
 *.swo
 *~
@@ -143,3 +143,4 @@ downloads/
 user-auth
 main
 tasks/
+
