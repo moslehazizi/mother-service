@@ -1,4 +1,4 @@
-FROM golang:1.25.1-alpine AS builder
+FROM golang:1.25.5-alpine AS builder
 
 # Use a specific German mirror for Alpine packages
 RUN echo "http://mirror1.hs-esslingen.de/pub/Mirrors/alpine/v3.22/main" > /etc/apk/repositories && \
@@ -17,5 +17,8 @@ RUN go mod download
 
 # Copy source code
 COPY . .
+
+RUN make tools
+RUN make check
 
 RUN go test -v -race -cover -count=1 ./...
