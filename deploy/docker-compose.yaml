@@ -1,0 +1,15 @@
+services:
+    mother-service:
+        image: challenge-mother-service:TAG_NAME
+        container_name: challenge-mother-service
+        restart: unless-stopped
+        ports:
+            - "8888:8080"
+        # env_file:
+        #     - ../.env
+        networks:
+            - backend
+
+networks:
+    backend:
+        external: true
