@@ -42,6 +42,12 @@ func Serve() error {
 		},
 	}))
 
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: "*",
+		AllowMethods: "GET,POST,PUT,DELETE,PATCH,OPTIONS",
+		AllowHeaders: "*",
+	}))
+
 	factorialService := usecase.NewFactorialService(nil)
 
 	apiV1 := app.Group("/api/v1")
