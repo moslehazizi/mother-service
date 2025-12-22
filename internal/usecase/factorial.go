@@ -6,8 +6,7 @@ import (
 )
 
 type FactorialService interface {
-	Calculate(ctx context.Context, number uint16) (result int64, err error)
-	Save(ctx context.Context, number int64) error
+	Calculate(ctx context.Context, number int64) (int64, error)
 }
 
 type factorialService struct {
@@ -20,10 +19,6 @@ func NewFactorialService(factorialRepo repository.FactorialRepository) Factorial
 	}
 }
 
-func (service *factorialService) Calculate(ctx context.Context, number uint16) (result int64, err error) {
-	return 1, nil
-}
-
-func (service *factorialService) Save(ctx context.Context, number int64) error {
-	return nil
+func (service *factorialService) Calculate(ctx context.Context, number int64) (int64, error) {
+	return 0, nil
 }
