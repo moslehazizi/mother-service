@@ -11,7 +11,7 @@ type Config struct {
 }
 
 type Server struct {
-	Host string `envconfig:"HTTP_HOST" default:"localhost"`
+	Host string `envconfig:"HTTP_HOST" default:"127.0.0.1"`
 	Port int    `envconfig:"HTTP_PORT" default:"8080"`
 }
 
@@ -20,22 +20,10 @@ type Server struct {
 func LoadConfig() (Config, error) {
 	cfg := Config{}
 	err := envconfig.Process("", &cfg)
-	
+
 	if err != nil {
 		return Config{}, fmt.Errorf("failed to load config from env: %w", err)
 	}
 
 	return cfg, nil
 }
-
-
-// func Load() (*Config, error) {
-// 	cfg := Config{}
-// 	err := envconfig.Process("", &cfg)
-// 	if err != nil {
-// 		return nil, fmt.Errorf("failed to load env variable into config struct: %w", err)
-// 	}
-// 	GlobalConfigInstance = &cfg
-
-// 	return &cfg, nil
-// }
