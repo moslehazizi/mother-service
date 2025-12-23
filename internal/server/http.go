@@ -37,11 +37,11 @@ func Serve(cfg *config.Config) error {
 		},
 	}))
 
-	app.Use(cors.New(cors.Config{
-		AllowOrigins: "*",
-		AllowMethods: "GET,POST,PUT,DELETE,PATCH,OPTIONS",
-		AllowHeaders: "*",
-	}))
+	// app.Use(cors.New(cors.Config{
+	// 	AllowOrigins: "*",
+	// 	AllowMethods: "GET,POST,PUT,DELETE,PATCH,OPTIONS",
+	// 	AllowHeaders: "*",
+	// }))
 
 	factorialService := usecase.NewFactorialService(nil)
 	h := handler.NewFactorialHandler(factorialService)
