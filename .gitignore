@@ -144,3 +144,4 @@ user-auth
 main
 tasks/
 
+__debug_*

@@ -2,11 +2,12 @@ package handler
 
 import (
 	"encoding/json"
+	"io"
+	"mother-service/internal/server/dto/response"
 	"mother-service/internal/usecase/mocks"
 	"mother-service/pkg"
 	"net/http"
 	"net/http/httptest"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -15,54 +16,141 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestFactorialHandler(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    uint
-		result   uint
-		httpCode int
-		err      error
-	}{
-		{name: "test1", input: 0, result: 0, httpCode: 500, err: pkg.ErrNumberTooSmall},
-		{name: "test2", input: 1, result: 1, httpCode: 200, err: nil},
-		{name: "test3", input: 5, result: 120, httpCode: 200, err: nil},
-		{name: "test4", input: 20, result: 2432902008176640000, httpCode: 200, err: nil},
-		{name: "test5", input: 21, result: 0, httpCode: 500, err: pkg.ErrNumberTooLarge},
-		{name: "test6", input: 100, result: 0, httpCode: 500, err: pkg.ErrNumberTooLarge},
-	}
+func TestNewFactorialHandler(t *testing.T) {
+	t.Run("nil service", func(t *testing.T) {
+		h := NewFactorialHandler(nil)
+		require.Nil(t, h.factorialService)
+	})
+	t.Run("valid service", func(t *testing.T) {
+		h := NewFactorialHandler(&mocks.FactorialService{})
+		require.NotNil(t, h.factorialService)
+	})
+}
 
-	for _, test := range tests {
-		app := fiber.New(fiber.Config{
-			ErrorHandler: func(c *fiber.Ctx, err error) error {
-				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-					"error": err.Error(),
-				})
-			},
-		})
-		mockSvc := new(mocks.FactorialService)
+func TestCalculate(t *testing.T) {
+	app := fiber.New(fiber.Config{
+		ErrorHandler: func(c *fiber.Ctx, err error) error {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": err.Error(),
+			})
+		},
+	})
+	mockSvc := new(mocks.FactorialService)
 
-		t.Run(test.name, func(t *testing.T) {
-			mockSvc.On("CaculateAndSave", mock.Anything, uint(test.input)).Return(uint(test.result), test.err)
+	t.Run("zero is not allowed", func(t *testing.T) {
+		mockSvc.On("CalculateAndSave", mock.Anything, uint64(0)).Return(uint64(0), pkg.ErrNumberTooSmall)
+		h := NewFactorialHandler(mockSvc)
 
-			app.Post("/factorial/calc", factorialHandler(mockSvc))
+		app.Post("/factorial/calc", h.Calculate())
 
-			reqBody := "{\"input\":" + strconv.Itoa(int(test.input)) + "}"
-			req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
-			req.Header.Set("Content-Type", "application/json")
+		reqBody := `{"input": 0}`
+		req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
 
-			resp, _ := app.Test(req)
-			require.Equal(t, test.httpCode, resp.StatusCode)
-			var body map[string]any
-			require.NoError(t, json.NewDecoder(resp.Body).Decode(&body))
+		resp, _ := app.Test(req)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+		bts, _ := io.ReadAll(resp.Body)
+		require.Contains(t, string(bts), InvalidFactorialInput)
+	})
+	t.Run("negative numbers are not allowed", func(t *testing.T) {
+		h := NewFactorialHandler(mockSvc)
 
-			if test.httpCode == http.StatusOK {
-				require.Equal(t, float64(test.result), body["factorial"])
-			} else {
-				require.Nil(t, body["factorial"])
-				require.Contains(t, body, "error")
-			}
+		app.Post("/factorial/calc", h.Calculate())
 
-			mockSvc.AssertExpectations(t)
-		})
-	}
+		reqBody := `{"input": -1}`
+		req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, _ := app.Test(req)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+		bts, _ := io.ReadAll(resp.Body)
+		require.Contains(t, string(bts), InvalidFactorialInput)
+	})
+	t.Run("floating numbers are not allowed", func(t *testing.T) {
+		h := NewFactorialHandler(mockSvc)
+
+		app.Post("/factorial/calc", h.Calculate())
+
+		reqBody := `{"input": 1.2}`
+		req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, _ := app.Test(req)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+		bts, _ := io.ReadAll(resp.Body)
+		require.Contains(t, string(bts), InvalidFactorialInput)
+	})
+	t.Run("strings are not allowed", func(t *testing.T) {
+		h := NewFactorialHandler(mockSvc)
+
+		app.Post("/factorial/calc", h.Calculate())
+
+		reqBody := `{"input": "this is a string"}`
+		req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, _ := app.Test(req)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+		bts, _ := io.ReadAll(resp.Body)
+		require.Contains(t, string(bts), InvalidFactorialInput)
+	})
+	t.Run("max allowed number exceeded", func(t *testing.T) {
+		h := NewFactorialHandler(mockSvc)
+		mockSvc.On("CalculateAndSave", mock.Anything, uint64(21)).Return(uint64(0), pkg.ErrNumberTooLarge)
+
+		app.Post("/factorial/calc", h.Calculate())
+
+		reqBody := `{"input": 21}`
+		req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, _ := app.Test(req)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+		bts, _ := io.ReadAll(resp.Body)
+		require.Contains(t, string(bts), MaxInputExceeded)
+	})
+	t.Run("unexpected error", func(t *testing.T) {
+		h := NewFactorialHandler(mockSvc)
+		mockSvc.On("CalculateAndSave", mock.Anything, uint64(20)).Return(uint64(0), pkg.InternalServerError)
+
+		app.Post("/factorial/calc", h.Calculate())
+
+		reqBody := `{"input": 20}`
+		req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, _ := app.Test(req)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusInternalServerError, resp.StatusCode)
+		bts, _ := io.ReadAll(resp.Body)
+		require.Contains(t, string(bts), InternalServerError)
+	})
+
+	t.Run("done", func(t *testing.T) {
+		h := NewFactorialHandler(mockSvc)
+		mockSvc.On("CalculateAndSave", mock.Anything, uint64(2)).Return(uint64(2), nil)
+
+		app.Post("/factorial/calc", h.Calculate())
+
+		reqBody := `{"input": 2}`
+		req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, _ := app.Test(req)
+		defer resp.Body.Close()
+		bts, _ := io.ReadAll(resp.Body)
+		require.Equal(t, http.StatusOK, resp.StatusCode)
+
+		result := &response.FactorialResponse{}
+
+		err := json.Unmarshal(bts, result)
+		require.Nil(t, err)
+
+		require.Equal(t, result.Factorial, uint64(2))
+	})
 }

@@ -1,32 +1,61 @@
 package handler
 
 import (
+	"errors"
+	"fmt"
 	"mother-service/internal/server/dto/request"
 	"mother-service/internal/usecase"
+	"mother-service/pkg"
+	"net/http"
 
 	"github.com/gofiber/fiber/v2"
 )
 
+const (
+	InvalidFactorialInput = "عدد صفر، اعداد منفی، اعشاری، و حروف مجاز نمی باشند."
+	InternalServerError   = "خطایی در سرور رخ داده است لطفا بعدا تلاش کنید."
+)
 
-func Route(apiV1 fiber.Router, factorialService usecase.FactorialService) {
-	v1Auth := apiV1.Group("/factorial")
-	v1Auth.Post("/calc", factorialHandler(factorialService))
+var MaxInputExceeded = fmt.Sprintf("حداکثر عدد مجاز %d می باشد.", pkg.MaxAllowed)
+
+type FactorialHandler struct {
+	factorialService usecase.FactorialService
 }
 
+func NewFactorialHandler(factorialService usecase.FactorialService) *FactorialHandler {
+	return &FactorialHandler{
+		factorialService: factorialService,
+	}
+}
 
-func factorialHandler(factorialService usecase.FactorialService) fiber.Handler {
+func (h *FactorialHandler) Calculate() fiber.Handler {
 	return func(ctx *fiber.Ctx) error {
 		// Define a new struct
 		req := new(request.FactorialRequest)
 
 		// Binds the request body to the struct
 		if err := ctx.BodyParser(req); err != nil {
-			return err
+			return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{
+				"error": InvalidFactorialInput,
+			})
 		}
 
-		factorial, err := factorialService.CaculateAndSave(ctx.Context(), req.Input)
+		factorial, err := h.factorialService.CalculateAndSave(ctx.Context(), req.Input)
 		if err != nil {
-			return err
+			if errors.Is(err, pkg.ErrNumberTooSmall) {
+				return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{
+					"error": InvalidFactorialInput,
+				})
+			}
+			if errors.Is(err, pkg.ErrNumberTooLarge) {
+				return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{
+					"error": MaxInputExceeded,
+				})
+			}
+
+			return ctx.Status(http.StatusInternalServerError).JSON(&fiber.Map{
+				"error": InternalServerError,
+			})
 		}
 
 		return ctx.JSON(fiber.Map{

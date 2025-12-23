@@ -49,11 +49,12 @@ func Serve() error {
 	}))
 
 	factorialService := usecase.NewFactorialService(nil)
+	h := handler.NewFactorialHandler(factorialService)
 
 	apiV1 := app.Group("/api/v1")
 
 	// Register APIs
-	handler.Route(apiV1, factorialService)
+	apiV1.Post("/factorial/calc", h.Calculate())
 
 	// TODO : remove it
 	c.Server.Port = 8080
