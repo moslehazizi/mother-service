@@ -2,19 +2,23 @@ package pkg
 
 import (
 	"errors"
+	"fmt"
 )
 
 var (
-	ErrNumberTooLarge = errors.New("number is too large")
-	ErrNumberTooSmall = errors.New("number is too small or less than zero")
+	ErrNumberTooSmall   = errors.New("zero and negative numbers are not allowed")
+	ErrNumberTooLarge   = fmt.Errorf("max allowed number is %d", MaxAllowed)
+	InternalServerError = errors.New("internal server error")
 )
 
-func CalculateFactorial(number uint) (uint, error) {
+const MaxAllowed = 20
+
+func CalculateFactorial(number uint64) (uint64, error) {
 	if number < 1 {
 		return 0, ErrNumberTooSmall
 	}
 
-	if number > 20 {
+	if number > MaxAllowed {
 		return 0, ErrNumberTooLarge
 	}
 

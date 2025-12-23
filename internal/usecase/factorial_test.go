@@ -12,8 +12,8 @@ import (
 func TestCalculate(t *testing.T) {
 	tests := []struct {
 		name   string
-		input  uint
-		result uint
+		input  uint64
+		result uint64
 		err    error
 	}{
 		{name: "test1", input: 0, result: 0, err: pkg.ErrNumberTooSmall},
@@ -31,7 +31,7 @@ func TestCalculate(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			factorialRepo.On("Create", t.Context(), &entity.Factorial{Input: test.input, Output: test.result}).Return(test.err)
 
-			result, err := service.CaculateAndSave(t.Context(), test.input)
+			result, err := service.CalculateAndSave(t.Context(), test.input)
 			assert.Equal(t, test.result, result)
 			assert.Equal(t, test.err, err)
 		})

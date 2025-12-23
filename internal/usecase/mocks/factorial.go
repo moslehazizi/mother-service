@@ -10,8 +10,8 @@ type FactorialService struct {
 	mock.Mock
 }
 
-func (fsm *FactorialService) CaculateAndSave(ctx context.Context, input uint) (uint, error) {
+func (fsm *FactorialService) CalculateAndSave(ctx context.Context, input uint64) (uint64, error) {
 	args := fsm.Called(ctx, input)
 
-	return args.Get(0).(uint), args.Error(1)
+	return args.Get(0).(uint64), args.Error(1)
 }

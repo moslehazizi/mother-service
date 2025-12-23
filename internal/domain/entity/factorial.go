@@ -4,8 +4,6 @@ import "gorm.io/gorm"
 
 type Factorial struct {
 	gorm.Model
-	Input  uint
-	Output uint
-	// TODO
-	// ServiceTestID
+	Input  uint64
+	Output uint64
 }

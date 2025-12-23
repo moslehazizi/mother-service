@@ -10,8 +10,8 @@ import (
 func TestCalculateFactorial(t *testing.T) {
 	tests := []struct {
 		name   string
-		input  uint
-		result uint
+		input  uint64
+		result uint64
 		err    any
 	}{
 		{name: "test1", input: 1, result: 1, err: nil},
