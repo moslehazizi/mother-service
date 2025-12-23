@@ -51,6 +51,6 @@ func Serve(cfg *config.Config) error {
 	// Register APIs
 	apiV1.Post("/factorial/calc", h.Calculate())
 
-	log.Printf("🚀 Fiber server started on %s:%d\n", cfg.Server.Host, cfg.Server.Port)
-	return app.Listen(fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port))
+	log.Printf("🚀 Fiber server started on :%d\n", cfg.Server.Port)
+	return app.Listen(fmt.Sprintf(":%d", cfg.Server.Port))
 }

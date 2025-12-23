@@ -19,18 +19,15 @@ func TestLoadConfig(t *testing.T) {
 		cfg, err := LoadConfig()
 
 		assert.NoError(t, err)
-		assert.Equal(t, cfg.Server.Host, expectedHost)
 		assert.Equal(t, cfg.Server.Port, expectedPort)
 	})
 
 	t.Run("check default values config", func(t *testing.T) {
-		expectedDefaultHost := "localhost"
 		expectedDefaultPort := 8080
 
 		cfg, err := LoadConfig()
 
 		assert.NoError(t, err)
-		assert.Equal(t, cfg.Server.Host, expectedDefaultHost)
 		assert.Equal(t, cfg.Server.Port, expectedDefaultPort)
 	})
 }

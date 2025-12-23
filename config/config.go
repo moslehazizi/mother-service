@@ -11,8 +11,7 @@ type Config struct {
 }
 
 type Server struct {
-	Host string `envconfig:"HTTP_HOST" default:"127.0.0.1"`
-	Port int    `envconfig:"HTTP_PORT" default:"8080"`
+	Port int `envconfig:"HTTP_PORT" default:"8080"`
 }
 
 // var GlobalConfigInstance *Config
