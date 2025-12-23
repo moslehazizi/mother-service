@@ -1,6 +1,7 @@
 package usecase
 
 import (
+	"fmt"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository/mocks"
 	"mother-service/pkg"
@@ -16,12 +17,12 @@ func TestCalculate(t *testing.T) {
 		result uint64
 		err    error
 	}{
-		{name: "test1", input: 0, result: 0, err: pkg.ErrNumberTooSmall},
+		{name: "test1", input: 0, result: 0, err: fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooSmall)},
 		{name: "test2", input: 1, result: 1, err: nil},
 		{name: "test3", input: 5, result: 120, err: nil},
 		{name: "test4", input: 20, result: 2432902008176640000, err: nil},
-		{name: "test5", input: 21, result: 0, err: pkg.ErrNumberTooLarge},
-		{name: "test6", input: 100, result: 0, err: pkg.ErrNumberTooLarge},
+		{name: "test5", input: 21, result: 0, err: fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge)},
+		{name: "test6", input: 100, result: 0, err: fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge)},
 	}
 
 	factorialRepo := new(mocks.FactorialRepository)
@@ -34,8 +35,7 @@ func TestCalculate(t *testing.T) {
 			result, err := service.CalculateAndSave(t.Context(), test.input)
 			assert.Equal(t, test.result, result)
 			if test.err != nil {
-				assert.ErrorIs(t, test.err, err)
-				assert.ErrorIs(t, test.err, pkg.ErrUnableToCalculateFactorial)
+				assert.EqualError(t, test.err, err.Error())
 			}
 		})
 	}

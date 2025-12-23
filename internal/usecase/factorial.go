@@ -22,7 +22,7 @@ func NewFactorialService(factorialRepo repository.FactorialRepository) Factorial
 }
 
 func (service *factorialService) CalculateAndSave(ctx context.Context, number uint64) (uint64, error) {
-	// Calcaulate factorial
+	// Calculate factorial
 	output, err := pkg.CalculateFactorial(number)
 	if err != nil {
 		return 0, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, err)

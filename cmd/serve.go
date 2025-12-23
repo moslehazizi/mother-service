@@ -5,6 +5,7 @@ package cmd
 
 import (
 	"fmt"
+	"mother-service/config"
 	"mother-service/internal/server"
 
 	"github.com/spf13/cobra"
@@ -21,8 +22,13 @@ Cobra is a CLI library for Go that empowers applications.
 This application is a tool to generate the needed files
 to quickly create a Cobra application.`,
 	Run: func(cmd *cobra.Command, args []string) {
-		fmt.Println("serve called")
-		fmt.Println(server.Serve())
+		cfg, err := config.LoadConfig()
+		if err != nil {
+			fmt.Println("could not load config:", err)
+			return
+		}
+
+		fmt.Println(server.Serve(&cfg))
 	},
 }
 

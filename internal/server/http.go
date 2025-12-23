@@ -13,16 +13,11 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/limiter"
 )
 
-func Serve() error {
-
-	c, err := config.Load()
-	fmt.Println("---c: ", c)
-	if err != nil {
-		log.Fatalf("could not load configuration %s\n", err.Error())
-	}
-
+func Serve(cfg *config.Config) error {
 	app := fiber.New(fiber.Config{
-		BodyLimit: 4 * 1024 * 1024, // 4 MB
+		BodyLimit:    4 * 1024,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 30 * time.Second,
 	})
 
 	// Global middlewares
@@ -56,8 +51,6 @@ func Serve() error {
 	// Register APIs
 	apiV1.Post("/factorial/calc", h.Calculate())
 
-	// TODO : remove it
-	c.Server.Port = 8080
-	log.Printf("🚀 Fiber server started on :%d\n", c.Server.Port)
-	return app.Listen(fmt.Sprintf(":%d", c.Server.Port))
+	log.Printf("🚀 Fiber server started on %s:%d\n", cfg.Server.Host, cfg.Server.Port)
+	return app.Listen(fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port))
 }

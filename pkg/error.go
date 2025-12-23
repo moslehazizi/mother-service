@@ -1,0 +1,13 @@
+package pkg
+
+import (
+	"errors"
+	"fmt"
+)
+
+var (
+	ErrUnableToCalculateFactorial = errors.New("unable to calculate factorial")
+	ErrNumberTooSmall             = errors.New("zero and negative numbers are not allowed")
+	ErrNumberTooLarge             = fmt.Errorf("max allowed number is %d", MaxAllowed)
+	InternalServerError           = errors.New("internal server error")
+)
