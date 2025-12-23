@@ -6,9 +6,10 @@ import (
 )
 
 var (
-	ErrNumberTooSmall   = errors.New("zero and negative numbers are not allowed")
-	ErrNumberTooLarge   = fmt.Errorf("max allowed number is %d", MaxAllowed)
-	InternalServerError = errors.New("internal server error")
+	ErrUnableToCalculateFactorial = errors.New("unable to calculate factorial")
+	ErrNumberTooSmall             = errors.New("zero and negative numbers are not allowed")
+	ErrNumberTooLarge             = fmt.Errorf("max allowed number is %d", MaxAllowed)
+	InternalServerError           = errors.New("internal server error")
 )
 
 const MaxAllowed = 20

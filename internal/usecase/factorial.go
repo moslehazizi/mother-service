@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"fmt"
 	"mother-service/internal/repository"
 	"mother-service/pkg"
 )
@@ -24,7 +25,7 @@ func (service *factorialService) CalculateAndSave(ctx context.Context, number ui
 	// Calcaulate factorial
 	output, err := pkg.CalculateFactorial(number)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, err)
 	}
 
 	return output, nil

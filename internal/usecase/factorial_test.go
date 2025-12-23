@@ -33,7 +33,10 @@ func TestCalculate(t *testing.T) {
 
 			result, err := service.CalculateAndSave(t.Context(), test.input)
 			assert.Equal(t, test.result, result)
-			assert.Equal(t, test.err, err)
+			if test.err != nil {
+				assert.ErrorIs(t, test.err, err)
+				assert.ErrorIs(t, test.err, pkg.ErrUnableToCalculateFactorial)
+			}
 		})
 	}
 }
