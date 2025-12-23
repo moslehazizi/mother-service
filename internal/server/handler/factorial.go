@@ -14,6 +14,7 @@ import (
 const (
 	InvalidFactorialInput = "عدد صفر، اعداد منفی، اعشاری، و حروف مجاز نمی باشند."
 	InternalServerError   = "خطایی در سرور رخ داده است لطفا بعدا تلاش کنید."
+	InputIsRequired       = "مقدار ورودی الزامی است."
 )
 
 var MaxInputExceeded = fmt.Sprintf("حداکثر عدد مجاز %d می باشد.", pkg.MaxAllowed)
@@ -40,7 +41,13 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 			})
 		}
 
-		factorial, err := h.factorialService.CalculateAndSave(ctx.Context(), req.Input)
+		if req.Input == nil {
+			return ctx.Status(http.StatusUnprocessableEntity).JSON(&fiber.Map{
+				"error": InputIsRequired,
+			})
+		}
+
+		factorial, err := h.factorialService.CalculateAndSave(ctx.Context(), *req.Input)
 		if err != nil {
 			if errors.Is(err, pkg.ErrNumberTooSmall) {
 				return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{

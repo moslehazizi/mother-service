@@ -114,6 +114,21 @@ func TestCalculate(t *testing.T) {
 		bts, _ := io.ReadAll(resp.Body)
 		require.Contains(t, string(bts), MaxInputExceeded)
 	})
+	t.Run("input is required", func(t *testing.T) {
+		h := NewFactorialHandler(mockSvc)
+
+		app.Post("/factorial/calc", h.Calculate())
+
+		reqBody := `{"mgh": 21}`
+		req := httptest.NewRequest(http.MethodPost, "/factorial/calc", strings.NewReader(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+
+		resp, _ := app.Test(req)
+		defer resp.Body.Close()
+		require.Equal(t, http.StatusUnprocessableEntity, resp.StatusCode)
+		bts, _ := io.ReadAll(resp.Body)
+		require.Contains(t, string(bts), InputIsRequired)
+	})
 	t.Run("unexpected error", func(t *testing.T) {
 		h := NewFactorialHandler(mockSvc)
 		mockSvc.On("CalculateAndSave", mock.Anything, uint64(20)).Return(uint64(0), pkg.InternalServerError)
