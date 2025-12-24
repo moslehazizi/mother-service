@@ -9,4 +9,5 @@ check:
 lint:
 	golangci-lint -c=.golangci.yml run ./...
 
-
+test:
+	go test -cover -v ./...
