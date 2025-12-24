@@ -7,8 +7,9 @@ import (
 )
 
 type Config struct {
-	Server Server
-	Kafka  Kafka
+	Server   Server
+	Kafka    Kafka
+	Postgres Postgres
 }
 
 type Server struct {
@@ -18,6 +19,16 @@ type Server struct {
 type Kafka struct {
 	Host string `envconfig:"KAFKA_HOST"`
 	Port int    `envconfig:"KAFKA_PORT"`
+}
+
+type Postgres struct {
+	Host              string `envconfig:"POSTGRES_HOST"`
+	Port              int    `envconfig:"POSTGRES_PORT"`
+	User              string `envconfig:"POSTGRES_USER"`
+	Password          string `envconfig:"POSTGRES_PASSWORD"`
+	Database          string `envconfig:"POSTGRES_DATABASE"`
+	SSLMode           string `envconfig:"POSTGRES_SSL_MODE"`
+	MaxOpenConnection int    `envconfig:"POSTGRES_MAX_OPEN_CONNECTION"`
 }
 
 // var GlobalConfigInstance *Config
