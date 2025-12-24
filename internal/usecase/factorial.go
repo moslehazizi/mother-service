@@ -2,7 +2,10 @@ package usecase
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"mother-service/internal/domain/entity"
+	"mother-service/internal/provider"
 	"mother-service/internal/repository"
 	"mother-service/pkg"
 )
@@ -13,11 +16,14 @@ type FactorialService interface {
 
 type factorialService struct {
 	factorialRepo repository.FactorialRepository
+	eventProducer provider.EventProducer
 }
 
-func NewFactorialService(factorialRepo repository.FactorialRepository) FactorialService {
+func NewFactorialService(factorialRepo repository.FactorialRepository,
+	eventProducer provider.EventProducer) FactorialService {
 	return &factorialService{
 		factorialRepo: factorialRepo,
+		eventProducer: eventProducer,
 	}
 }
 
@@ -26,6 +32,22 @@ func (service *factorialService) CalculateAndSave(ctx context.Context, number ui
 	output, err := pkg.CalculateFactorial(number)
 	if err != nil {
 		return 0, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, err)
+	}
+
+	event := &entity.FactorialEvent{
+		Input:  number,
+		Output: output,
+	}
+
+	bts, err := json.Marshal(event)
+	if err != nil {
+		return 0, fmt.Errorf("failed to marshal event data: %w", err)
+	}
+
+	// TODO: read topic from config
+	err = service.eventProducer.SendEvent(ctx, bts, "factorial")
+	if err != nil {
+		return 0, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
 	}
 
 	return output, nil

@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"log"
 	"mother-service/config"
+	"mother-service/internal/provider"
 	"mother-service/internal/server/handler"
 	"mother-service/internal/usecase"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"github.com/segmentio/kafka-go"
 )
 
 func Serve(cfg *config.Config) error {
@@ -42,7 +44,11 @@ func Serve(cfg *config.Config) error {
 	// 	AllowHeaders: "*",
 	// }))
 
-	factorialService := usecase.NewFactorialService(nil)
+	eventProducer := provider.NewKafkaEventProducer(&kafka.Writer{
+		Addr: kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
+	})
+
+	factorialService := usecase.NewFactorialService(nil, eventProducer)
 	h := handler.NewFactorialHandler(factorialService)
 
 	apiV1 := app.Group("/api/v1")

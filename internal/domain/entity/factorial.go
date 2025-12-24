@@ -7,3 +7,8 @@ type Factorial struct {
 	Input  uint64
 	Output uint64
 }
+
+type FactorialEvent struct {
+	Input  uint64
+	Output uint64
+}
