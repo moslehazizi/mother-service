@@ -1,9 +1,11 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 )
@@ -11,13 +13,22 @@ import (
 func TestLoadConfig(t *testing.T) {
 	t.Run("success fetch http config", func(t *testing.T) {
 		expectedPort := 8080
+		expectedPostBodyLimit := 4 * 1024
+		expectedReadTimeout := time.Second * 10
+		expectedWriteTimeout := time.Second * 20
 
 		os.Setenv("HTTP_PORT", strconv.Itoa(expectedPort))
+		os.Setenv("HTTP_POST_BODY_LIMIT", strconv.Itoa(expectedPostBodyLimit))
+		os.Setenv("HTTP_READ_TIMEOUT", fmt.Sprintf("%v", expectedReadTimeout))
+		os.Setenv("HTTP_WRITE_TIMEOUT", fmt.Sprintf("%v", expectedWriteTimeout))
 
 		cfg, err := LoadConfig()
 
 		assert.NoError(t, err)
 		assert.Equal(t, cfg.Server.Port, expectedPort)
+		assert.Equal(t, cfg.Server.PostBodyLimit, expectedPostBodyLimit)
+		assert.Equal(t, cfg.Server.ReadTimeout, expectedReadTimeout)
+		assert.Equal(t, cfg.Server.WriteTimeout, expectedWriteTimeout)
 	})
 	t.Run("success fetch kafka config", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
