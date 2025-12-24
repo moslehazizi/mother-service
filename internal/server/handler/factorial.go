@@ -47,7 +47,7 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 			})
 		}
 
-		factorial, err := h.factorialService.CalculateAndSave(ctx.Context(), *req.Input)
+		factorial, err := h.factorialService.Calculate(ctx.Context(), *req.Input)
 		if err != nil {
 			if errors.Is(err, pkg.ErrNumberTooSmall) {
 				return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{

@@ -11,7 +11,7 @@ import (
 )
 
 type FactorialService interface {
-	CalculateAndSave(ctx context.Context, number uint64) (uint64, error)
+	Calculate(ctx context.Context, number uint64) (uint64, error)
 }
 
 type factorialService struct {
@@ -27,7 +27,7 @@ func NewFactorialService(factorialRepo repository.FactorialRepository,
 	}
 }
 
-func (service *factorialService) CalculateAndSave(ctx context.Context, number uint64) (uint64, error) {
+func (service *factorialService) Calculate(ctx context.Context, number uint64) (uint64, error) {
 	// Calculate factorial
 	output, err := pkg.CalculateFactorial(number)
 	if err != nil {

@@ -38,7 +38,7 @@ func TestCalculate(t *testing.T) {
 	mockSvc := new(mocks.FactorialService)
 
 	t.Run("zero is not allowed", func(t *testing.T) {
-		mockSvc.On("CalculateAndSave", mock.Anything, uint64(0)).Return(uint64(0), pkg.ErrNumberTooSmall)
+		mockSvc.On("Calculate", mock.Anything, uint64(0)).Return(uint64(0), pkg.ErrNumberTooSmall)
 		h := NewFactorialHandler(mockSvc)
 
 		app.Post("/factorial/calc", h.Calculate())
@@ -100,7 +100,7 @@ func TestCalculate(t *testing.T) {
 	})
 	t.Run("max allowed number exceeded", func(t *testing.T) {
 		h := NewFactorialHandler(mockSvc)
-		mockSvc.On("CalculateAndSave", mock.Anything, uint64(21)).Return(uint64(0), pkg.ErrNumberTooLarge)
+		mockSvc.On("Calculate", mock.Anything, uint64(21)).Return(uint64(0), pkg.ErrNumberTooLarge)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -131,7 +131,7 @@ func TestCalculate(t *testing.T) {
 	})
 	t.Run("unexpected error", func(t *testing.T) {
 		h := NewFactorialHandler(mockSvc)
-		mockSvc.On("CalculateAndSave", mock.Anything, uint64(20)).Return(uint64(0), pkg.ErrInternalServerError)
+		mockSvc.On("Calculate", mock.Anything, uint64(20)).Return(uint64(0), pkg.ErrInternalServerError)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -148,7 +148,7 @@ func TestCalculate(t *testing.T) {
 
 	t.Run("done", func(t *testing.T) {
 		h := NewFactorialHandler(mockSvc)
-		mockSvc.On("CalculateAndSave", mock.Anything, uint64(2)).Return(uint64(2), nil)
+		mockSvc.On("Calculate", mock.Anything, uint64(2)).Return(uint64(2), nil)
 
 		app.Post("/factorial/calc", h.Calculate())
 
