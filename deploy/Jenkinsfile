@@ -55,12 +55,12 @@ pipeline {
             echo "\n" >> .env
           """
 
-        //   withCredentials([file(
-        //     credentialsId: "env-${branch}", 
-        //     variable: 'ENV_SECRET',
-        //   )]) {
-        //     sh 'cat ${ENV_SECRET} >> .env'
-        //   }
+          withCredentials([file(
+            credentialsId: "env-${branch}", 
+            variable: 'ENV_SECRET',
+          )]) {
+            sh 'cat ${ENV_SECRET} >> .env'
+          }
 
           echo "Deploying branch ${branch}"
         }
