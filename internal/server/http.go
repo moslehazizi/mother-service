@@ -51,5 +51,11 @@ func Serve(cfg *config.Config) error {
 	apiV1.Post("/factorial/calc", h.Calculate())
 
 	log.Printf("🚀 Fiber server started on :%d\n", cfg.Server.Port)
-	return app.Listen(fmt.Sprintf(":%d", cfg.Server.Port))
+
+	addr := fmt.Sprintf(":%d", cfg.Server.Port)
+	if err := app.Listen(addr); err != nil {
+		return fmt.Errorf("fiber listen on %s failed: %w", addr, err)
+	}
+
+	return nil
 }

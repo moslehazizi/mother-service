@@ -1,9 +1,10 @@
 package pkg
 
 const MaxAllowed = 20
+const MinAllowed = 1
 
 func CalculateFactorial(number uint64) (uint64, error) {
-	if number < 1 {
+	if number < MinAllowed {
 		return 0, ErrNumberTooSmall
 	}
 
@@ -11,7 +12,7 @@ func CalculateFactorial(number uint64) (uint64, error) {
 		return 0, ErrNumberTooLarge
 	}
 
-	if number < 2 {
+	if number <= MinAllowed {
 		return 1, nil
 	}
 
@@ -19,5 +20,6 @@ func CalculateFactorial(number uint64) (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
+
 	return number * fact, nil
 }

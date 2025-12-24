@@ -4,15 +4,16 @@ Copyright © 2025 NAME HERE <EMAIL ADDRESS>
 package cmd
 
 import (
-	"fmt"
 	"mother-service/config"
 	"mother-service/internal/server"
+
+	"log"
 
 	"github.com/joho/godotenv"
 	"github.com/spf13/cobra"
 )
 
-// serveCmd represents the serve command
+// serveCmd represents the serve command.
 var serveCmd = &cobra.Command{
 	Use:   "serve",
 	Short: "A brief description of your command",
@@ -27,11 +28,12 @@ to quickly create a Cobra application.`,
 
 		cfg, err := config.LoadConfig()
 		if err != nil {
-			fmt.Println("could not load config:", err)
+			log.Fatal("could not load config:", err)
+
 			return
 		}
 
-		fmt.Println(server.Serve(&cfg))
+		log.Println(server.Serve(&cfg))
 	},
 }
 
