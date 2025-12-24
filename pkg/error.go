@@ -10,4 +10,5 @@ var (
 	ErrNumberTooSmall             = errors.New("zero and negative numbers are not allowed")
 	ErrNumberTooLarge             = fmt.Errorf("max allowed number is %d", MaxAllowed)
 	ErrInternalServerError        = errors.New("internal server error")
+	ErrFailedToSendEventData      = errors.New("failed to send event data")
 )
