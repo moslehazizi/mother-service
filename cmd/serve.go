@@ -4,14 +4,14 @@ Copyright © 2025 NAME HERE <EMAIL ADDRESS>
 package cmd
 
 import (
-	"fmt"
 	"mother-service/config"
 	"mother-service/internal/server"
 
+	"github.com/gofiber/fiber/v2/log"
 	"github.com/spf13/cobra"
 )
 
-// serveCmd represents the serve command
+// serveCmd represents the serve command.
 var serveCmd = &cobra.Command{
 	Use:   "serve",
 	Short: "A brief description of your command",
@@ -24,11 +24,12 @@ to quickly create a Cobra application.`,
 	Run: func(cmd *cobra.Command, args []string) {
 		cfg, err := config.LoadConfig()
 		if err != nil {
-			fmt.Println("could not load config:", err)
+			log.Error("could not load config:", err)
+
 			return
 		}
 
-		fmt.Println(server.Serve(&cfg))
+		log.Info(server.Serve(&cfg))
 	},
 }
 

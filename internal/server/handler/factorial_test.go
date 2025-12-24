@@ -131,7 +131,7 @@ func TestCalculate(t *testing.T) {
 	})
 	t.Run("unexpected error", func(t *testing.T) {
 		h := NewFactorialHandler(mockSvc)
-		mockSvc.On("CalculateAndSave", mock.Anything, uint64(20)).Return(uint64(0), pkg.InternalServerError)
+		mockSvc.On("CalculateAndSave", mock.Anything, uint64(20)).Return(uint64(0), pkg.ErrInternalServerError)
 
 		app.Post("/factorial/calc", h.Calculate())
 

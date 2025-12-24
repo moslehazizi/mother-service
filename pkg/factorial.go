@@ -19,5 +19,6 @@ func CalculateFactorial(number uint64) (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
+
 	return number * fact, nil
 }
