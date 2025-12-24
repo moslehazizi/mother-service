@@ -15,9 +15,9 @@ import (
 
 func Serve(cfg *config.Config) error {
 	app := fiber.New(fiber.Config{
-		BodyLimit:    4 * 1024,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 30 * time.Second,
+		BodyLimit:    cfg.Server.PostBodyLimit,
+		ReadTimeout:  cfg.Server.ReadTimeout,
+		WriteTimeout: cfg.Server.WriteTimeout,
 	})
 
 	// Global middlewares
