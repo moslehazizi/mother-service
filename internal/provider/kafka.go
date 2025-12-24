@@ -35,3 +35,26 @@ func NewKafkaEventProducer(writer *kafka.Writer) EventProducer {
 		writer: writer,
 	}
 }
+
+// -------- EventConsumer ---------
+type EventConsumer interface {
+	Consume(ctx context.Context, topic string) error
+}
+
+type kafkaConsumer struct {
+	reader *kafka.Reader
+}
+
+func (eventConsumer *kafkaConsumer) Consume(ctx context.Context, topic string, ch chan []byte) error {
+	for {
+		m, err := eventConsumer.reader.ReadMessage(ctx)
+		if err != nil {
+			break
+		}
+		// fmt.Printf("message at offset %d: %s = %s\n", m.Offset, string(m.Key), string(m.Value))
+
+		ch <- m.Value
+	}
+
+	return nil
+}
