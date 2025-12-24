@@ -16,11 +16,15 @@ func TestLoadConfig(t *testing.T) {
 		expectedPostBodyLimit := 4 * 1024
 		expectedReadTimeout := time.Second * 10
 		expectedWriteTimeout := time.Second * 20
+		expectedRateLimitMaxRequest := int(50_000)
+		expectedRateLimitExpirationDuration := time.Minute
 
 		os.Setenv("HTTP_PORT", strconv.Itoa(expectedPort))
 		os.Setenv("HTTP_POST_BODY_LIMIT", strconv.Itoa(expectedPostBodyLimit))
 		os.Setenv("HTTP_READ_TIMEOUT", fmt.Sprintf("%v", expectedReadTimeout))
 		os.Setenv("HTTP_WRITE_TIMEOUT", fmt.Sprintf("%v", expectedWriteTimeout))
+		os.Setenv("HTTP_RATE_LIMIT_MAX_REQUEST", strconv.Itoa(expectedRateLimitMaxRequest))
+		os.Setenv("HTTP_RATE_LIMIT_EXPIRATION_DURATION", fmt.Sprintf("%v", expectedRateLimitExpirationDuration))
 
 		cfg, err := LoadConfig()
 
@@ -29,6 +33,8 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.PostBodyLimit, expectedPostBodyLimit)
 		assert.Equal(t, cfg.Server.ReadTimeout, expectedReadTimeout)
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedWriteTimeout)
+		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedRateLimitMaxRequest)
+		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedRateLimitExpirationDuration)
 	})
 	t.Run("success fetch kafka config", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
@@ -77,6 +83,8 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultPostBodyLimit := 4 * 1024
 		expectedDefaultReadTimeout := time.Second * 10
 		expectedDefaultWriteTimeout := time.Second * 20
+		expectedDefaultRateLimitMaxRequest := int(50_000)
+		expectedDefaultRateLimitExpirationDuration := time.Minute
 
 		cfg, err := LoadConfig()
 
@@ -85,5 +93,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.PostBodyLimit, expectedDefaultPostBodyLimit)
 		assert.Equal(t, cfg.Server.ReadTimeout, expectedDefaultReadTimeout)
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedDefaultWriteTimeout)
+		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedDefaultRateLimitMaxRequest)
+		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedDefaultRateLimitExpirationDuration)
 	})
 }

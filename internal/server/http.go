@@ -6,7 +6,6 @@ import (
 	"mother-service/config"
 	"mother-service/internal/server/handler"
 	"mother-service/internal/usecase"
-	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -25,8 +24,8 @@ func Serve(cfg *config.Config) error {
 
 	// 🔒 Rate Limiter (GLOBAL)
 	app.Use(limiter.New(limiter.Config{
-		Max:        50000,           // max requests
-		Expiration: 1 * time.Minute, // per minute
+		Max:        cfg.Server.RateLimitMaxRequest,         // max requests
+		Expiration: cfg.Server.RateLimitExpirationDuration, // per minute
 		KeyGenerator: func(c *fiber.Ctx) string {
 			return c.IP() // rate limit per IP
 		},

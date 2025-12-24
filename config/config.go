@@ -14,10 +14,12 @@ type Config struct {
 }
 
 type Server struct {
-	Port          int           `envconfig:"HTTP_PORT" default:"8080"`
-	PostBodyLimit int           `envconfig:"HTTP_POST_BODY_LIMIT" default:"4096"` // 4096 = 4KB
-	ReadTimeout   time.Duration `envconfig:"HTTP_READ_TIMEOUT" default:"10s"`
-	WriteTimeout  time.Duration `envconfig:"HTTP_WRITE_TIMEOUT" default:"20s"`
+	Port                        int           `envconfig:"HTTP_PORT" default:"8080"`
+	PostBodyLimit               int           `envconfig:"HTTP_POST_BODY_LIMIT" default:"4096"` // 4096 = 4KB
+	ReadTimeout                 time.Duration `envconfig:"HTTP_READ_TIMEOUT" default:"10s"`
+	WriteTimeout                time.Duration `envconfig:"HTTP_WRITE_TIMEOUT" default:"20s"`
+	RateLimitMaxRequest         int           `envconfig:"HTTP_RATE_LIMIT_MAX_REQUEST" default:"50000"`
+	RateLimitExpirationDuration time.Duration `envconfig:"HTTP_RATE_LIMIT_EXPIRATION_DURATION" default:"1m"`
 }
 
 type Kafka struct {
