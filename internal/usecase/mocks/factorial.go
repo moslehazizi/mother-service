@@ -16,3 +16,10 @@ func (fsm *FactorialService) Calculate(ctx context.Context, input uint64) (uint6
 
 	return args.Get(0).(uint64), args.Error(1)
 }
+
+// nolint
+func (fsm *FactorialService) StoreFactorialResult(ctx context.Context, msg []byte) error {
+	args := fsm.Called(ctx, msg)
+
+	return args.Error(0)
+}

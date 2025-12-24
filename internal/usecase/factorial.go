@@ -12,6 +12,7 @@ import (
 
 type FactorialService interface {
 	Calculate(ctx context.Context, number uint64) (uint64, error)
+	StoreFactorialResult(ctx context.Context, msg []byte) error
 }
 
 type factorialService struct {
@@ -51,4 +52,13 @@ func (service *factorialService) Calculate(ctx context.Context, number uint64) (
 	}
 
 	return output, nil
+}
+
+func (service *factorialService) StoreFactorialResult(ctx context.Context, msg []byte) error {
+	data := entity.FactorialEvent{}
+	err := json.Unmarshal(msg, &data)
+	if err != nil {
+		return fmt.Errorf("%w: %w", pkg.ErrFailedToUnmarshalEventData, err)
+	}
+	return nil
 }
