@@ -1,8 +1,7 @@
 package mocks
 
 import (
-	"context"
-	"mother-service/config"
+	"fmt"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/mock"
@@ -14,10 +13,10 @@ type Connection struct {
 	mock.Mock
 }
 
-func (c *Connection) OpenConnection(ctx context.Context, cfg config.Postgres) (*gorm.DB, error) {
-	sqlDB, _, err := sqlmock.New()
+func (c *Connection) OpenConnection() (*gorm.DB, sqlmock.Sqlmock, error) {
+	sqlDB, sqlMock, err := sqlmock.New()
 	if err != nil {
-		return nil, err
+		return nil, nil, fmt.Errorf("create sqlmock connection: %w", err)
 	}
 
 	dialector := postgres.New(postgres.Config{
@@ -27,8 +26,8 @@ func (c *Connection) OpenConnection(ctx context.Context, cfg config.Postgres) (*
 
 	gormDB, err := gorm.Open(dialector, &gorm.Config{})
 	if err != nil {
-		return nil, err
+		return nil, nil, fmt.Errorf("open gorm mock postgres connection: %w", err)
 	}
 
-	return gormDB, nil
+	return gormDB, sqlMock, nil
 }

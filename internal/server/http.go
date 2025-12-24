@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"mother-service/config"
@@ -13,7 +14,7 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/limiter"
 )
 
-func Serve(cfg *config.Config) error {
+func Serve(ctx context.Context, cfg *config.Config) error {
 	app := fiber.New(fiber.Config{
 		BodyLimit:    cfg.Server.PostBodyLimit,
 		ReadTimeout:  cfg.Server.ReadTimeout,
@@ -43,7 +44,12 @@ func Serve(cfg *config.Config) error {
 	// 	AllowHeaders: "*",
 	// }))
 
-	repository := postgres.NewFactorialRepository(nil)
+	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
+	if err != nil {
+		return fmt.Errorf("could not connect to postgres: %w", err)
+	}
+
+	repository := postgres.NewFactorialRepository(db)
 	factorialService := usecase.NewFactorialService(repository)
 	h := handler.NewFactorialHandler(factorialService)
 
