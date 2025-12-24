@@ -74,10 +74,16 @@ func TestLoadConfig(t *testing.T) {
 
 	t.Run("check default values config", func(t *testing.T) {
 		expectedDefaultPort := 8080
+		expectedDefaultPostBodyLimit := 4 * 1024
+		expectedDefaultReadTimeout := time.Second * 10
+		expectedDefaultWriteTimeout := time.Second * 20
 
 		cfg, err := LoadConfig()
 
 		assert.NoError(t, err)
 		assert.Equal(t, cfg.Server.Port, expectedDefaultPort)
+		assert.Equal(t, cfg.Server.PostBodyLimit, expectedDefaultPostBodyLimit)
+		assert.Equal(t, cfg.Server.ReadTimeout, expectedDefaultReadTimeout)
+		assert.Equal(t, cfg.Server.WriteTimeout, expectedDefaultWriteTimeout)
 	})
 }
