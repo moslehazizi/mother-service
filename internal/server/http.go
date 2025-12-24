@@ -6,7 +6,6 @@ import (
 	"mother-service/config"
 	"mother-service/internal/server/handler"
 	"mother-service/internal/usecase"
-	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -15,9 +14,9 @@ import (
 
 func Serve(cfg *config.Config) error {
 	app := fiber.New(fiber.Config{
-		BodyLimit:    4 * 1024,
-		ReadTimeout:  10 * time.Second,
-		WriteTimeout: 30 * time.Second,
+		BodyLimit:    cfg.Server.PostBodyLimit,
+		ReadTimeout:  cfg.Server.ReadTimeout,
+		WriteTimeout: cfg.Server.WriteTimeout,
 	})
 
 	// Global middlewares
@@ -25,8 +24,8 @@ func Serve(cfg *config.Config) error {
 
 	// 🔒 Rate Limiter (GLOBAL)
 	app.Use(limiter.New(limiter.Config{
-		Max:        50000,           // max requests
-		Expiration: 1 * time.Minute, // per minute
+		Max:        cfg.Server.RateLimitMaxRequest,         // max requests
+		Expiration: cfg.Server.RateLimitExpirationDuration, // per minute
 		KeyGenerator: func(c *fiber.Ctx) string {
 			return c.IP() // rate limit per IP
 		},

@@ -2,16 +2,39 @@ package config
 
 import (
 	"fmt"
+	"time"
 
 	"github.com/kelseyhightower/envconfig"
 )
 
 type Config struct {
-	Server Server
+	Server   Server
+	Kafka    Kafka
+	Postgres Postgres
 }
 
 type Server struct {
-	Port int `envconfig:"HTTP_PORT" default:"8080"`
+	Port                        int           `envconfig:"HTTP_PORT" default:"8080"`
+	PostBodyLimit               int           `envconfig:"HTTP_POST_BODY_LIMIT" default:"4096"` // 4096 = 4KB
+	ReadTimeout                 time.Duration `envconfig:"HTTP_READ_TIMEOUT" default:"10s"`
+	WriteTimeout                time.Duration `envconfig:"HTTP_WRITE_TIMEOUT" default:"20s"`
+	RateLimitMaxRequest         int           `envconfig:"HTTP_RATE_LIMIT_MAX_REQUEST" default:"50000"`
+	RateLimitExpirationDuration time.Duration `envconfig:"HTTP_RATE_LIMIT_EXPIRATION_DURATION" default:"1m"`
+}
+
+type Kafka struct {
+	Host string `envconfig:"KAFKA_HOST"`
+	Port int    `envconfig:"KAFKA_PORT"`
+}
+
+type Postgres struct {
+	Host              string `envconfig:"POSTGRES_HOST"`
+	Port              int    `envconfig:"POSTGRES_PORT"`
+	User              string `envconfig:"POSTGRES_USER"`
+	Password          string `envconfig:"POSTGRES_PASSWORD"`
+	Database          string `envconfig:"POSTGRES_DATABASE"`
+	SSLMode           string `envconfig:"POSTGRES_SSL_MODE"`
+	MaxOpenConnection int    `envconfig:"POSTGRES_MAX_OPEN_CONNECTION"`
 }
 
 // var GlobalConfigInstance *Config

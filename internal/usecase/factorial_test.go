@@ -23,6 +23,7 @@ func TestCalculate(t *testing.T) {
 		{name: "test4", input: 20, result: 2432902008176640000, err: nil},
 		{name: "test5", input: 21, result: 0, err: fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge)},
 		{name: "test6", input: 100, result: 0, err: fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge)},
+		{name: "test7", input: 2, result: 2, err: nil},
 	}
 
 	factorialRepo := new(mocks.FactorialRepository)

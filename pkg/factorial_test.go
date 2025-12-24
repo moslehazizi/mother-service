@@ -21,6 +21,7 @@ func TestCalculateFactorial(t *testing.T) {
 		{name: "test5", input: 0, result: 0, err: ErrNumberTooSmall},
 		{name: "test6", input: 1, result: 1, err: nil},
 		{name: "test7", input: 100, result: 0, err: ErrNumberTooLarge},
+		{name: "test8", input: 2, result: 2, err: nil},
 	}
 
 	for _, test := range tests {
