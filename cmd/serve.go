@@ -8,6 +8,7 @@ import (
 	"mother-service/config"
 	"mother-service/internal/server"
 
+	"github.com/joho/godotenv"
 	"github.com/spf13/cobra"
 )
 
@@ -22,6 +23,8 @@ Cobra is a CLI library for Go that empowers applications.
 This application is a tool to generate the needed files
 to quickly create a Cobra application.`,
 	Run: func(cmd *cobra.Command, args []string) {
+		_ = godotenv.Load(envFile)
+
 		cfg, err := config.LoadConfig()
 		if err != nil {
 			fmt.Println("could not load config:", err)
