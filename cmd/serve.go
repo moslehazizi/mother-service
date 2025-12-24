@@ -33,7 +33,10 @@ to quickly create a Cobra application.`,
 			return
 		}
 
-		log.Println(server.Serve(&cfg))
+		err = server.Serve(&cfg)
+		if err != nil {
+			log.Fatal("could not serve:", err)
+		}
 	},
 }
 

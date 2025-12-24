@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"mother-service/config"
+	"mother-service/internal/repository/postgres"
 	"mother-service/internal/server/handler"
 	"mother-service/internal/usecase"
 
@@ -42,7 +43,8 @@ func Serve(cfg *config.Config) error {
 	// 	AllowHeaders: "*",
 	// }))
 
-	factorialService := usecase.NewFactorialService(nil)
+	repository := postgres.NewFactorialRepository(nil)
+	factorialService := usecase.NewFactorialService(repository)
 	h := handler.NewFactorialHandler(factorialService)
 
 	apiV1 := app.Group("/api/v1")
