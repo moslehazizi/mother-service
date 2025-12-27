@@ -61,7 +61,15 @@ func (service *factorialService) StoreFactorialResult(ctx context.Context, msg [
 		return fmt.Errorf("%w: %w", pkg.ErrFailedToUnmarshalEventData, err)
 	}
 
-	// TODO: store result into database
+	factorial := &entity.Factorial{
+		Input:  data.Input,
+		Output: data.Output,
+	}
+
+	err = service.factorialRepo.Create(ctx, factorial)
+	if err != nil {
+		return fmt.Errorf("failed to store factorial result: %w", err)
+	}
 
 	return nil
 }

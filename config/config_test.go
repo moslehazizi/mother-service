@@ -1,7 +1,9 @@
 package config
 
 import (
+	"errors"
 	"fmt"
+	"mother-service/pkg"
 	"os"
 	"strconv"
 	"testing"
@@ -103,5 +105,18 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedDefaultWriteTimeout)
 		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedDefaultRateLimitMaxRequest)
 		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedDefaultRateLimitExpirationDuration)
+	})
+
+	t.Run("error - invalid environment variable value", func(t *testing.T) {
+		// Set an invalid value for POSTGRES_PORT that can't be parsed as int
+		os.Setenv("POSTGRES_PORT", "invalid_port")
+		defer os.Unsetenv("POSTGRES_PORT")
+
+		cfg, err := LoadConfig()
+
+		assert.Error(t, err)
+		assert.True(t, errors.Is(err, pkg.ErrFailedToLoadConfig), "error should wrap ErrFailedToLoadConfig")
+		assert.Contains(t, err.Error(), "failed to load config from env")
+		assert.Equal(t, Config{}, cfg)
 	})
 }

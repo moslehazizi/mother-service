@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"mother-service/pkg"
 	"time"
 
 	"github.com/kelseyhightower/envconfig"
@@ -47,7 +48,7 @@ func LoadConfig() (Config, error) {
 	err := envconfig.Process("", &cfg)
 
 	if err != nil {
-		return Config{}, fmt.Errorf("failed to load config from env: %w", err)
+		return Config{}, fmt.Errorf("%w: %w", pkg.ErrFailedToLoadConfig, err)
 	}
 
 	return cfg, nil
