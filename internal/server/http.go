@@ -1,10 +1,12 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"mother-service/config"
 	"mother-service/internal/provider"
+	"mother-service/internal/repository/postgres"
 	"mother-service/internal/server/handler"
 	"mother-service/internal/usecase"
 
@@ -14,7 +16,7 @@ import (
 	"github.com/segmentio/kafka-go"
 )
 
-func Serve(cfg *config.Config) error {
+func Serve(ctx context.Context, cfg *config.Config) error {
 	app := fiber.New(fiber.Config{
 		BodyLimit:    cfg.Server.PostBodyLimit,
 		ReadTimeout:  cfg.Server.ReadTimeout,
@@ -50,7 +52,14 @@ func Serve(cfg *config.Config) error {
 	eventProducer := provider.NewKafkaEventProducer(kafkaWriter)
 	defer kafkaWriter.Close()
 
-	factorialService := usecase.NewFactorialService(nil, eventProducer)
+	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
+	if err != nil {
+		return fmt.Errorf("could not connect to postgres: %w", err)
+	}
+
+	repository := postgres.NewFactorialRepository(db)
+
+	factorialService := usecase.NewFactorialService(repository, eventProducer)
 	h := handler.NewFactorialHandler(factorialService)
 
 	apiV1 := app.Group("/api/v1")

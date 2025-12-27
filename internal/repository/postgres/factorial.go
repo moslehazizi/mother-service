@@ -20,7 +20,7 @@ func NewFactorialRepository(db *gorm.DB) repository.FactorialRepository {
 }
 
 func (r *factorialRepository) Create(ctx context.Context, factorial *entity.Factorial) error {
-	err := r.db.Create(factorial).Error
+	err := r.db.WithContext(ctx).Create(factorial).Error
 	if err != nil {
 		return fmt.Errorf("failed to create factorial record: %w", err)
 	}

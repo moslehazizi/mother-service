@@ -28,13 +28,16 @@ type Kafka struct {
 }
 
 type Postgres struct {
-	Host              string `envconfig:"POSTGRES_HOST"`
-	Port              int    `envconfig:"POSTGRES_PORT"`
-	User              string `envconfig:"POSTGRES_USER"`
-	Password          string `envconfig:"POSTGRES_PASSWORD"`
-	Database          string `envconfig:"POSTGRES_DATABASE"`
-	SSLMode           string `envconfig:"POSTGRES_SSL_MODE"`
-	MaxOpenConnection int    `envconfig:"POSTGRES_MAX_OPEN_CONNECTION"`
+	Host               string        `envconfig:"POSTGRES_HOST"`
+	Port               int           `envconfig:"POSTGRES_PORT"`
+	User               string        `envconfig:"POSTGRES_USER"`
+	Password           string        `envconfig:"POSTGRES_PASSWORD"`
+	Database           string        `envconfig:"POSTGRES_DATABASE"`
+	SSLMode            string        `envconfig:"POSTGRES_SSL_MODE"`
+	MaxOpenConnection  int           `envconfig:"POSTGRES_MAX_OPEN_CONNECTION"`
+	MaxIdleConnections int           `envconfig:"POSTGRES_MAX_IDLE_CONNECTIONS"`
+	ConnMaxLifetime    time.Duration `envconfig:"POSTGRES_CONN_MAX_LIFETIME"`
+	ConnMaxIdleTime    time.Duration `envconfig:"POSTGRES_CONN_MAX_IDLE_TIME"`
 }
 
 // var GlobalConfigInstance *Config

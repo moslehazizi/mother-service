@@ -4,6 +4,7 @@ Copyright © 2025 NAME HERE <EMAIL ADDRESS>
 package cmd
 
 import (
+	"context"
 	"mother-service/config"
 	"mother-service/internal/server"
 
@@ -33,7 +34,12 @@ to quickly create a Cobra application.`,
 			return
 		}
 
-		log.Println(server.Serve(&cfg))
+		ctx := context.Background()
+
+		err = server.Serve(ctx, &cfg)
+		if err != nil {
+			log.Fatal("could not serve:", err)
+		}
 	},
 }
 

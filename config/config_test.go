@@ -57,6 +57,9 @@ func TestLoadConfig(t *testing.T) {
 		expectedPostgresDatabase := "mother"
 		expectedPostgresSSLMode := "off"
 		expectedPostgresMaxOpenConnection := 100
+		expectedPostgresMaxIdleConnections := 10
+		expectedPostgresConnMaxLifetime := time.Hour
+		expectedPostgresConnMaxIdleTime := 30 * time.Minute
 
 		os.Setenv("POSTGRES_HOST", expectedPostgresHost)
 		os.Setenv("POSTGRES_PORT", strconv.Itoa(expectedPostgresPort))
@@ -65,6 +68,9 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("POSTGRES_DATABASE", expectedPostgresDatabase)
 		os.Setenv("POSTGRES_SSL_MODE", expectedPostgresSSLMode)
 		os.Setenv("POSTGRES_MAX_OPEN_CONNECTION", strconv.Itoa(expectedPostgresMaxOpenConnection))
+		os.Setenv("POSTGRES_MAX_IDLE_CONNECTIONS", strconv.Itoa(expectedPostgresMaxIdleConnections))
+		os.Setenv("POSTGRES_CONN_MAX_LIFETIME", fmt.Sprintf("%v", expectedPostgresConnMaxLifetime))
+		os.Setenv("POSTGRES_CONN_MAX_IDLE_TIME", fmt.Sprintf("%v", expectedPostgresConnMaxIdleTime))
 
 		cfg, err := LoadConfig()
 
@@ -76,6 +82,8 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Postgres.Database, expectedPostgresDatabase)
 		assert.Equal(t, cfg.Postgres.SSLMode, expectedPostgresSSLMode)
 		assert.Equal(t, cfg.Postgres.MaxOpenConnection, expectedPostgresMaxOpenConnection)
+		assert.Equal(t, cfg.Postgres.MaxIdleConnections, expectedPostgresMaxIdleConnections)
+		assert.Equal(t, cfg.Postgres.ConnMaxLifetime, expectedPostgresConnMaxLifetime)
 	})
 
 	t.Run("check default values config", func(t *testing.T) {
