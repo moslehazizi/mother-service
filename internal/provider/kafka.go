@@ -36,11 +36,12 @@ func NewKafkaEventProducer(writer *kafka.Writer) EventProducer {
 	}
 }
 
-// -------- EventConsumer ---------
+// -------- EventConsumer ---------.
 type EventConsumer interface {
 	Consume(ctx context.Context, topic string, ch chan []byte) error
 }
 
+//nolint:unused // kafkaConsumer is kept for future use
 type kafkaConsumer struct {
 	reader *kafka.Reader
 }
@@ -51,16 +52,15 @@ func NewKafkaEventConsumer(reader *kafka.Reader) EventConsumer {
 	}
 }
 
+//nolint:unused // Consume method is kept for future use
 func (eventConsumer *kafkaConsumer) Consume(ctx context.Context, topic string, ch chan []byte) error {
 	for {
 		m, err := eventConsumer.reader.ReadMessage(ctx)
 		if err != nil {
-			break
+			return fmt.Errorf("failed to read message: %w", err)
 		}
 		// fmt.Printf("message at offset %d: %s = %s\n", m.Offset, string(m.Key), string(m.Value))
 
 		ch <- m.Value
 	}
-
-	return nil
 }
