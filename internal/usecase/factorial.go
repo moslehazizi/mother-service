@@ -60,5 +60,8 @@ func (service *factorialService) StoreFactorialResult(ctx context.Context, msg [
 	if err != nil {
 		return fmt.Errorf("%w: %w", pkg.ErrFailedToUnmarshalEventData, err)
 	}
+
+	// TODO: store result into database
+
 	return nil
 }
