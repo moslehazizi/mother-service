@@ -2,6 +2,7 @@ package mocks
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/stretchr/testify/mock"
 )
@@ -13,5 +14,9 @@ type KafkaMock struct {
 func (kafkaMock *KafkaMock) SendEvent(ctx context.Context, payload []byte, topic string) error {
 	args := kafkaMock.Called(ctx, payload, topic)
 
-	return args.Error(0)
+	if args.Error(0) != nil {
+		return fmt.Errorf("%w", args.Error(0))
+	}
+
+	return nil
 }

@@ -9,6 +9,6 @@ type Factorial struct {
 }
 
 type FactorialEvent struct {
-	Input  uint64
-	Output uint64
+	Input  uint64 `json:"input"`
+	Output uint64 `json:"output"`
 }
