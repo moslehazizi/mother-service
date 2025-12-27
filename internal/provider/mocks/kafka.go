@@ -15,3 +15,9 @@ func (kafkaMock *KafkaMock) SendEvent(ctx context.Context, payload []byte, topic
 
 	return args.Error(0)
 }
+
+func (kafkaMock *KafkaMock) Consume(ctx context.Context, topic string, ch chan []byte) error {
+	args := kafkaMock.Called(ctx, topic, ch)
+
+	return args.Error(0)
+}

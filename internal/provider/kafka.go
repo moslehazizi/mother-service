@@ -45,6 +45,12 @@ type kafkaConsumer struct {
 	reader *kafka.Reader
 }
 
+func NewKafkaEventConsumer(reader *kafka.Reader) EventConsumer {
+	return &kafkaConsumer{
+		reader: reader,
+	}
+}
+
 func (eventConsumer *kafkaConsumer) Consume(ctx context.Context, topic string, ch chan []byte) error {
 	for {
 		m, err := eventConsumer.reader.ReadMessage(ctx)
