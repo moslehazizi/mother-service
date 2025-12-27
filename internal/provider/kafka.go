@@ -38,7 +38,7 @@ func NewKafkaEventProducer(writer *kafka.Writer) EventProducer {
 
 // -------- EventConsumer ---------
 type EventConsumer interface {
-	Consume(ctx context.Context, topic string) error
+	Consume(ctx context.Context, topic string, ch chan []byte) error
 }
 
 type kafkaConsumer struct {
