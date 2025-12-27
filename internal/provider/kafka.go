@@ -55,12 +55,16 @@ func NewKafkaEventConsumer(reader *kafka.Reader) EventConsumer {
 //nolint:unused // Consume method is kept for future use
 func (eventConsumer *kafkaConsumer) Consume(ctx context.Context, topic string, ch chan []byte) error {
 	for {
-		m, err := eventConsumer.reader.ReadMessage(ctx)
-		if err != nil {
-			return fmt.Errorf("failed to read message: %w", err)
+		select {
+		case <-ctx.Done():
+			return nil
+		default:
+			m, err := eventConsumer.reader.ReadMessage(ctx)
+			if err != nil {
+				return fmt.Errorf("failed to read message: %w", err)
+			}
+			// fmt.Printf("message at offset %d: %s = %s\n", m.Offset, string(m.Key), string(m.Value))
+			ch <- m.Value
 		}
-		// fmt.Printf("message at offset %d: %s = %s\n", m.Offset, string(m.Key), string(m.Value))
-
-		ch <- m.Value
 	}
 }
