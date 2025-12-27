@@ -11,4 +11,5 @@ var (
 	ErrNumberTooLarge             = fmt.Errorf("max allowed number is %d", MaxAllowed)
 	ErrInternalServerError        = errors.New("internal server error")
 	ErrFailedToSendEventData      = errors.New("failed to send event data")
+	ErrFailedToUnmarshalEventData = errors.New("failed to unmarshal factorial event")
 )

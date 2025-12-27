@@ -1,8 +1,11 @@
 package usecase
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository/mocks"
 	"mother-service/pkg"
 	"testing"
@@ -22,7 +25,7 @@ func TestCalculate(t *testing.T) {
 		expectedResult := uint64(0)
 		sampleInput := uint64(0)
 
-		result, err := service.CalculateAndSave(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooSmall), err.Error())
@@ -38,7 +41,7 @@ func TestCalculate(t *testing.T) {
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.CalculateAndSave(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -55,7 +58,7 @@ func TestCalculate(t *testing.T) {
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.CalculateAndSave(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -72,7 +75,7 @@ func TestCalculate(t *testing.T) {
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.CalculateAndSave(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -87,7 +90,7 @@ func TestCalculate(t *testing.T) {
 		sampleInput := uint64(21)
 		expectedResult := uint64(0)
 
-		result, err := service.CalculateAndSave(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge), err.Error())
@@ -101,7 +104,7 @@ func TestCalculate(t *testing.T) {
 		sampleInput := uint64(100)
 		expectedResult := uint64(0)
 
-		result, err := service.CalculateAndSave(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge), err.Error())
@@ -117,10 +120,36 @@ func TestCalculate(t *testing.T) {
 		sampleInput := uint64(1)
 		expectedResult := uint64(0)
 
-		result, err := service.CalculateAndSave(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, errors.New("something went wrong")), err.Error())
 		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, mock.Anything)
+	})
+}
+
+func TestStoreFactorialResult(t *testing.T) {
+	t.Run("success", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		service := NewFactorialService(factorialRepo, kafkaProducer)
+
+		data := entity.FactorialEvent{
+			Input:  3,
+			Output: 6,
+		}
+		bts, _ := json.Marshal(&data)
+		err := service.StoreFactorialResult(context.Background(), bts)
+		assert.NoError(t, err)
+	})
+
+	t.Run("error on unmarshalling data", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		service := NewFactorialService(factorialRepo, kafkaProducer)
+
+		err := service.StoreFactorialResult(context.Background(), []byte("invalid data"))
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), pkg.ErrFailedToUnmarshalEventData.Error())
 	})
 }

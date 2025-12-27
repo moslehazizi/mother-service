@@ -44,9 +44,11 @@ func Serve(cfg *config.Config) error {
 	// 	AllowHeaders: "*",
 	// }))
 
-	eventProducer := provider.NewKafkaEventProducer(&kafka.Writer{
+	kafkaWriter := &kafka.Writer{
 		Addr: kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
-	})
+	}
+	eventProducer := provider.NewKafkaEventProducer(kafkaWriter)
+	defer kafkaWriter.Close()
 
 	factorialService := usecase.NewFactorialService(nil, eventProducer)
 	h := handler.NewFactorialHandler(factorialService)
