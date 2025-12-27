@@ -129,18 +129,34 @@ func TestCalculate(t *testing.T) {
 }
 
 func TestStoreFactorialResult(t *testing.T) {
-	t.Run("success", func(t *testing.T) {
+	t.Run("success - stores factorial event to database", func(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		service := NewFactorialService(factorialRepo, kafkaProducer)
 
-		data := entity.FactorialEvent{
-			Input:  3,
-			Output: 6,
+		eventData := entity.FactorialEvent{
+			Input:  5,
+			Output: 120,
 		}
-		bts, _ := json.Marshal(&data)
+		bts, _ := json.Marshal(&eventData)
+
+		expectedFactorial := &entity.Factorial{
+			Input:  eventData.Input,
+			Output: eventData.Output,
+		}
+
+		factorialRepo.On("Create", mock.Anything, mock.MatchedBy(func(factorial *entity.Factorial) bool {
+			return factorial.Input == expectedFactorial.Input &&
+				factorial.Output == expectedFactorial.Output
+		})).Return(nil)
+
 		err := service.StoreFactorialResult(context.Background(), bts)
+
 		assert.NoError(t, err)
+		factorialRepo.AssertCalled(t, "Create", mock.Anything, mock.MatchedBy(func(factorial *entity.Factorial) bool {
+			return factorial.Input == expectedFactorial.Input &&
+				factorial.Output == expectedFactorial.Output
+		}))
 	})
 
 	t.Run("error on unmarshalling data", func(t *testing.T) {
