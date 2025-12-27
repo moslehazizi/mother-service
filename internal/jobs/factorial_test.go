@@ -15,7 +15,7 @@ import (
 )
 
 func TestRunCalculationConsumer(t *testing.T) {
-	t.Run("success case", func(t *testing.T) {
+	t.Run("failed case - failed to consume from kafka", func(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Second*1)
 		defer cancel()
 

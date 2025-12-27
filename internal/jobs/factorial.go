@@ -28,8 +28,9 @@ func (j *CalculationConsumerJob) RunCalculationConsumer(ctx context.Context) {
 			factorialTopic := "factorial"
 
 			err := j.eventConsumer.Consume(ctx, factorialTopic, factorialCh)
-
-			
+			if err != nil {
+				return
+			}
 			
 			err = j.factorialUsecase.StoreFactorialResult(ctx, []byte("sample"))
 			if err != nil {
