@@ -18,13 +18,12 @@ type CalculationConsumerJob struct {
 	eventConsumer    provider.EventConsumer
 }
 
-func (j *CalculationConsumerJob) RunCalculationConsumer(ctx context.Context, ch chan []byte) {
+func (j *CalculationConsumerJob) RunCalculationConsumer(ctx context.Context, topic string, ch chan []byte) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	go func() {
-		factorialTopic := "factorial"
-		err := j.eventConsumer.Consume(ctx, factorialTopic, ch)
+		err := j.eventConsumer.Consume(ctx, topic, ch)
 		if err != nil {
 			cancel()
 			return

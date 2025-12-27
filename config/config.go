@@ -24,8 +24,9 @@ type Server struct {
 }
 
 type Kafka struct {
-	Host string `envconfig:"KAFKA_HOST"`
-	Port int    `envconfig:"KAFKA_PORT"`
+	Host          string `envconfig:"KAFKA_HOST"`
+	Port          int    `envconfig:"KAFKA_PORT"`
+	DatabaseTopic string `envconfig:"KAFKA_DATABASE_TOPIC"`
 }
 
 type Postgres struct {

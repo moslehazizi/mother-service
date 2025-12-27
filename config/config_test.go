@@ -41,15 +41,19 @@ func TestLoadConfig(t *testing.T) {
 	t.Run("success fetch kafka config", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
 		expectedKafkaPort := 9092
+		expectedKafkaDbTopic := "factorial"
 
 		os.Setenv("KAFKA_HOST", expectedKafkaHost)
 		os.Setenv("KAFKA_PORT", strconv.Itoa(expectedKafkaPort))
+		os.Setenv("KAFKA_DATABASE_TOPIC", expectedKafkaDbTopic)
 
 		cfg, err := LoadConfig()
 
 		assert.NoError(t, err)
 		assert.Equal(t, cfg.Kafka.Host, expectedKafkaHost)
 		assert.Equal(t, cfg.Kafka.Port, expectedKafkaPort)
+		assert.Equal(t, cfg.Kafka.DatabaseTopic, expectedKafkaDbTopic)
+
 	})
 	t.Run("success fetch postgres config", func(t *testing.T) {
 		expectedPostgresHost := "127.0.0.1"
