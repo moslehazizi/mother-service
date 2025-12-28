@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"fmt"
+	"log"
 	"mother-service/config"
 	"mother-service/internal/provider"
 	"mother-service/internal/repository/postgres"
@@ -24,6 +25,12 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	if err != nil {
 		return fmt.Errorf("could not create kafka event consumer: %w", err)
 	}
+	defer func() {
+		err := eventConsumer.Close()
+		if err != nil {
+			log.Printf("could not close kafka event consumer: %v\n", err)
+		}
+	}()
 
 	factorialService := usecase.NewFactorialService(repository, nil, eventConsumer)
 

@@ -46,6 +46,7 @@ to quickly create a Cobra application.`,
 		// Run the consumer job in a goroutine
 		jobDone := make(chan struct{})
 		go func() {
+			log.Println("starting job serve")
 			if err := jobs.Serve(ctx, &cfg); err != nil {
 				log.Println("could not serve job:", err)
 			}

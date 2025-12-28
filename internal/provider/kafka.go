@@ -3,7 +3,9 @@ package provider
 import (
 	"context"
 	"fmt"
+	"log"
 	"mother-service/config"
+	"time"
 
 	"github.com/segmentio/kafka-go"
 	"github.com/segmentio/kafka-go/sasl/plain"
@@ -53,12 +55,14 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 }
 
 func (eventProducer *kafkaEventProducer) SendEvent(ctx context.Context, payload []byte, topic string) error {
+	t := time.Now()
 	err := eventProducer.writer.WriteMessages(ctx,
 		kafka.Message{
 			Topic: topic,
 			Value: payload,
 		},
 	)
+	log.Println(t, time.Now().Sub(t).Milliseconds())
 
 	if err != nil {
 		return fmt.Errorf("failed to write messages: %w", err)
@@ -69,8 +73,12 @@ func (eventProducer *kafkaEventProducer) SendEvent(ctx context.Context, payload 
 
 func (eventProducer *kafkaEventProducer) Close() error {
 	err := eventProducer.writer.Close()
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+	log.Println("closed kafka producer")
 
-	return fmt.Errorf("%w", err)
+	return nil
 }
 
 // -------- EventConsumer ---------.
@@ -135,6 +143,10 @@ func (eventConsumer *kafkaConsumer) Consume(ctx context.Context, topic string, c
 
 func (eventConsumer *kafkaConsumer) Close() error {
 	err := eventConsumer.reader.Close()
+	if err != nil {
+		return fmt.Errorf("%w", err)
+	}
+	log.Println("closed kafka consumer")
 
-	return fmt.Errorf("%w", err)
+	return nil
 }
