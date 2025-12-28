@@ -9,6 +9,9 @@ import (
 	"mother-service/internal/server"
 
 	"log"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/joho/godotenv"
 	"github.com/spf13/cobra"
@@ -38,9 +41,38 @@ to quickly create a Cobra application.`,
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 
-		err = server.Serve(ctx, &cfg)
-		if err != nil {
-			log.Fatal("could not serve:", err)
+		// Set up signal handling for graceful shutdown
+		sigChan := make(chan os.Signal, 1)
+		signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+
+		// Run the server in a goroutine
+		serverDone := make(chan struct{})
+		go func() {
+			log.Println("starting server serve")
+			if err := server.Serve(ctx, &cfg); err != nil {
+				log.Println("could not serve:", err)
+			}
+			close(serverDone)
+		}()
+
+		// Wait for shutdown signal or server completion
+		select {
+		case sig := <-sigChan:
+			log.Printf("Received signal: %v. Initiating graceful shutdown...", sig)
+			cancel() // Cancel the context to stop the server
+
+			// Give the server some time to finish gracefully
+			shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cfg.Server.ShutdownTimeout)
+			defer shutdownCancel()
+
+			select {
+			case <-serverDone:
+				log.Println("Server completed gracefully")
+			case <-shutdownCtx.Done():
+				log.Println("Shutdown timeout reached, forcing exit")
+			}
+		case <-serverDone:
+			log.Println("Server completed")
 		}
 	},
 }

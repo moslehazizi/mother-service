@@ -68,9 +68,26 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	log.Printf("🚀 Fiber server started on :%d\n", cfg.Server.Port)
 
 	addr := fmt.Sprintf(":%d", cfg.Server.Port)
-	if err := app.Listen(addr); err != nil {
-		return fmt.Errorf("fiber listen on %s failed: %w", addr, err)
-	}
 
-	return nil
+	// Start server in a goroutine
+	errChan := make(chan error, 1)
+	go func() {
+		if err := app.Listen(addr); err != nil {
+			errChan <- fmt.Errorf("fiber listen on %s failed: %w", addr, err)
+		}
+	}()
+
+	// Wait for context cancellation or server error
+	select {
+	case <-ctx.Done():
+		log.Println("Shutting down server gracefully...")
+		// Gracefully shutdown the server
+		if err := app.Shutdown(); err != nil {
+			return fmt.Errorf("fiber shutdown failed: %w", err)
+		}
+		log.Println("Server shut down successfully")
+		return nil
+	case err := <-errChan:
+		return err
+	}
 }
