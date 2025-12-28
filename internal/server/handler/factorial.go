@@ -79,7 +79,7 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 		}
 
 		return ctx.JSON(fiber.Map{
-			"factorial": factorial,
+			"factorial": factorial.String(),
 		})
 	}
 }
