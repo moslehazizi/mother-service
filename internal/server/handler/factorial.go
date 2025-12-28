@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"math/big"
 	"mother-service/internal/server/dto/request"
 	"mother-service/internal/usecase"
 	"mother-service/pkg"
@@ -47,7 +48,14 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 			})
 		}
 
-		factorial, err := h.factorialService.Calculate(ctx.Context(), *req.Input)
+		input := big.NewInt(0)
+		input, ok := input.SetString(*req.Input, 10)
+		if !ok {
+			return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{
+				"error": InvalidFactorialInput,
+			})
+		}
+		factorial, err := h.factorialService.Calculate(ctx.Context(), input)
 		if err != nil {
 			if errors.Is(err, pkg.ErrNumberTooSmall) {
 				return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{

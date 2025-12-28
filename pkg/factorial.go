@@ -40,7 +40,7 @@ func FactorialCalculatorWithBigInt(number *big.Int) (*big.Int, error) {
 
 	result := big.NewInt(1)
 	i := big.NewInt(1)
-	for i.Cmp(number) >= 0 {
+	for i.Cmp(number) < 0 {
 		result.Mul(result, big.NewInt(0).Add(i, big.NewInt(1)))
 
 		i.Add(i, big.NewInt(1))
