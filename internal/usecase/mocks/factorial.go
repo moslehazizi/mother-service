@@ -2,6 +2,7 @@ package mocks
 
 import (
 	"context"
+	"math/big"
 
 	"github.com/stretchr/testify/mock"
 )
@@ -11,10 +12,13 @@ type FactorialService struct {
 }
 
 // nolint
-func (fsm *FactorialService) Calculate(ctx context.Context, input uint64) (uint64, error) {
+func (fsm *FactorialService) Calculate(ctx context.Context, input *big.Int) (*big.Int, error) {
 	args := fsm.Called(ctx, input)
 
-	return args.Get(0).(uint64), args.Error(1)
+	if args.Get(0) == nil {
+		return nil, args.Error(1)
+	}
+	return args.Get(0).(*big.Int), args.Error(1)
 }
 
 // nolint

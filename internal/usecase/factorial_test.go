@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/big"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository/mocks"
 	"mother-service/pkg"
@@ -22,8 +23,8 @@ func TestCalculate(t *testing.T) {
 		kafkaProducer := new(providermocks.KafkaMock)
 		service := NewFactorialService(factorialRepo, kafkaProducer)
 
-		expectedResult := uint64(0)
-		sampleInput := uint64(0)
+		var expectedResult *big.Int
+		sampleInput := big.NewInt(0)
 
 		result, err := service.Calculate(t.Context(), sampleInput)
 
@@ -36,8 +37,8 @@ func TestCalculate(t *testing.T) {
 		kafkaProducer := new(providermocks.KafkaMock)
 		service := NewFactorialService(factorialRepo, kafkaProducer)
 
-		sampleInput := uint64(1)
-		expectedResult := uint64(1)
+		sampleInput := big.NewInt(1)
+		expectedResult := big.NewInt(1)
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
@@ -53,25 +54,8 @@ func TestCalculate(t *testing.T) {
 		kafkaProducer := new(providermocks.KafkaMock)
 		service := NewFactorialService(factorialRepo, kafkaProducer)
 
-		sampleInput := uint64(5)
-		expectedResult := uint64(120)
-
-		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
-
-		result, err := service.Calculate(t.Context(), sampleInput)
-
-		assert.Equal(t, expectedResult, result)
-		assert.NoError(t, err)
-		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, mock.Anything)
-	})
-
-	t.Run("success case - max limit", func(t *testing.T) {
-		factorialRepo := new(mocks.FactorialRepository)
-		kafkaProducer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer)
-
-		sampleInput := uint64(20)
-		expectedResult := uint64(2432902008176640000)
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
@@ -87,23 +71,8 @@ func TestCalculate(t *testing.T) {
 		kafkaProducer := new(providermocks.KafkaMock)
 		service := NewFactorialService(factorialRepo, kafkaProducer)
 
-		sampleInput := uint64(21)
-		expectedResult := uint64(0)
-
-		result, err := service.Calculate(t.Context(), sampleInput)
-
-		assert.Equal(t, expectedResult, result)
-		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge), err.Error())
-	})
-
-	t.Run("failed case - big number", func(t *testing.T) {
-		factorialRepo := new(mocks.FactorialRepository)
-		kafkaProducer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer)
-
-		sampleInput := uint64(100)
-		expectedResult := uint64(0)
-
+		sampleInput := big.NewInt(100_001)
+		var expectedResult *big.Int
 		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
@@ -117,8 +86,8 @@ func TestCalculate(t *testing.T) {
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(errors.New("something went wrong"))
 
-		sampleInput := uint64(1)
-		expectedResult := uint64(0)
+		sampleInput := big.NewInt(1)
+		var expectedResult *big.Int
 
 		result, err := service.Calculate(t.Context(), sampleInput)
 
@@ -135,14 +104,14 @@ func TestStoreFactorialResult(t *testing.T) {
 		service := NewFactorialService(factorialRepo, kafkaProducer)
 
 		eventData := entity.FactorialEvent{
-			Input:  5,
-			Output: 120,
+			Input:  big.NewInt(5),
+			Output: big.NewInt(120),
 		}
 		bts, _ := json.Marshal(&eventData)
 
 		expectedFactorial := &entity.Factorial{
-			Input:  eventData.Input,
-			Output: eventData.Output,
+			Input:  eventData.Input.String(),
+			Output: eventData.Output.String(),
 		}
 
 		factorialRepo.On("Create", mock.Anything, mock.MatchedBy(func(factorial *entity.Factorial) bool {
@@ -167,5 +136,31 @@ func TestStoreFactorialResult(t *testing.T) {
 		err := service.StoreFactorialResult(context.Background(), []byte("invalid data"))
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), pkg.ErrFailedToUnmarshalEventData.Error())
+	})
+
+	t.Run("error saving database result", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		service := NewFactorialService(factorialRepo, kafkaProducer)
+
+		eventData := entity.FactorialEvent{
+			Input:  big.NewInt(5),
+			Output: big.NewInt(120),
+		}
+		bts, _ := json.Marshal(&eventData)
+
+		expectedFactorial := &entity.Factorial{
+			Input:  eventData.Input.String(),
+			Output: eventData.Output.String(),
+		}
+
+		factorialRepo.On("Create", mock.Anything, mock.MatchedBy(func(factorial *entity.Factorial) bool {
+			return factorial.Input == expectedFactorial.Input &&
+				factorial.Output == expectedFactorial.Output
+		})).Return(errors.New("database error"))
+
+		err := service.StoreFactorialResult(context.Background(), bts)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "database error")
 	})
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/provider"
 	"mother-service/internal/repository"
@@ -11,7 +12,7 @@ import (
 )
 
 type FactorialService interface {
-	Calculate(ctx context.Context, number uint64) (uint64, error)
+	Calculate(ctx context.Context, number *big.Int) (*big.Int, error)
 	StoreFactorialResult(ctx context.Context, msg []byte) error
 }
 
@@ -28,11 +29,11 @@ func NewFactorialService(factorialRepo repository.FactorialRepository,
 	}
 }
 
-func (service *factorialService) Calculate(ctx context.Context, number uint64) (uint64, error) {
+func (service *factorialService) Calculate(ctx context.Context, number *big.Int) (*big.Int, error) {
 	// Calculate factorial
-	output, err := pkg.CalculateFactorial(number)
+	output, err := pkg.FactorialCalculatorWithBigInt(number)
 	if err != nil {
-		return 0, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, err)
+		return nil, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, err)
 	}
 
 	event := &entity.FactorialEvent{
@@ -42,13 +43,13 @@ func (service *factorialService) Calculate(ctx context.Context, number uint64) (
 
 	bts, err := json.Marshal(event)
 	if err != nil {
-		return 0, fmt.Errorf("failed to marshal event data: %w", err)
+		return nil, fmt.Errorf("failed to marshal event data: %w", err)
 	}
 
 	// TODO: read topic from config
 	err = service.eventProducer.SendEvent(ctx, bts, "factorial")
 	if err != nil {
-		return 0, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
+		return nil, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
 	}
 
 	return output, nil
@@ -62,8 +63,8 @@ func (service *factorialService) StoreFactorialResult(ctx context.Context, msg [
 	}
 
 	factorial := &entity.Factorial{
-		Input:  data.Input,
-		Output: data.Output,
+		Input:  data.Input.String(),
+		Output: data.Output.String(),
 	}
 
 	err = service.factorialRepo.Create(ctx, factorial)

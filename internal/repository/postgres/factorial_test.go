@@ -22,8 +22,8 @@ func TestFactorialRepository_Create_Success(t *testing.T) {
 
 	factorial := &entity.Factorial{
 		Model:  gorm.Model{CreatedAt: now, UpdatedAt: now},
-		Input:  5,
-		Output: 120,
+		Input:  "5",
+		Output: "120",
 	}
 
 	mock.ExpectBegin()
@@ -50,8 +50,8 @@ func TestFactorialRepository_Create_DBError(t *testing.T) {
 
 	factorial := &entity.Factorial{
 		Model:  gorm.Model{CreatedAt: now, UpdatedAt: now},
-		Input:  5,
-		Output: 120,
+		Input:  "5",
+		Output: "120",
 	}
 
 	mock.ExpectBegin()

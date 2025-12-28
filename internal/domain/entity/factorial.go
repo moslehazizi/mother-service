@@ -1,14 +1,18 @@
 package entity
 
-import "gorm.io/gorm"
+import (
+	"math/big"
+
+	"gorm.io/gorm"
+)
 
 type Factorial struct {
 	gorm.Model
-	Input  uint64
-	Output uint64
+	Input  string
+	Output string
 }
 
 type FactorialEvent struct {
-	Input  uint64 `json:"input"`
-	Output uint64 `json:"output"`
+	Input  *big.Int `json:"input"`
+	Output *big.Int `json:"output"`
 }
