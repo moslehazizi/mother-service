@@ -11,25 +11,11 @@ import (
 
 type EventProducer interface {
 	SendEvent(ctx context.Context, payload []byte, topic string) error
+	Close() error
 }
 
 type kafkaEventProducer struct {
 	writer *kafka.Writer
-}
-
-func (eventProducer *kafkaEventProducer) SendEvent(ctx context.Context, payload []byte, topic string) error {
-	err := eventProducer.writer.WriteMessages(ctx,
-		kafka.Message{
-			Topic: topic,
-			Value: payload,
-		},
-	)
-
-	if err != nil {
-		return fmt.Errorf("failed to write messages: %w", err)
-	}
-
-	return nil
 }
 
 func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProducer, error) {
@@ -61,20 +47,36 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 		Transport: transport,
 	}
 
-	// TODO: close it in gracefully shutdown
-	// defer func() {
-	//	err := kafkaWriter.Close()
-	//	log.Println("kafka writer close error:", err)
-	// }()
-
 	return &kafkaEventProducer{
 		writer: kafkaWriter,
 	}, nil
 }
 
+func (eventProducer *kafkaEventProducer) SendEvent(ctx context.Context, payload []byte, topic string) error {
+	err := eventProducer.writer.WriteMessages(ctx,
+		kafka.Message{
+			Topic: topic,
+			Value: payload,
+		},
+	)
+
+	if err != nil {
+		return fmt.Errorf("failed to write messages: %w", err)
+	}
+
+	return nil
+}
+
+func (eventProducer *kafkaEventProducer) Close() error {
+	err := eventProducer.writer.Close()
+
+	return fmt.Errorf("%w", err)
+}
+
 // -------- EventConsumer ---------.
 type EventConsumer interface {
 	Consume(ctx context.Context, topic string, ch chan []byte) error
+	Close() error
 }
 
 //nolint:unused // kafkaConsumer is kept for future use
@@ -109,12 +111,6 @@ func NewKafkaEventConsumer(ctx context.Context, cfg *config.Config) (EventConsum
 		Dialer:    dialer,
 	})
 
-	// TODO: close it in gracefully shutdown
-	// defer func() {
-	//	err := kafkaReader.Close()
-	//	log.Println("kafka writer close error:", err)
-	// }()
-
 	return &kafkaConsumer{
 		reader: kafkaReader,
 	}, nil
@@ -135,4 +131,10 @@ func (eventConsumer *kafkaConsumer) Consume(ctx context.Context, topic string, c
 			ch <- m.Value
 		}
 	}
+}
+
+func (eventConsumer *kafkaConsumer) Close() error {
+	err := eventConsumer.reader.Close()
+
+	return fmt.Errorf("%w", err)
 }

@@ -20,6 +20,7 @@ func TestLoadConfig(t *testing.T) {
 		expectedWriteTimeout := time.Second * 20
 		expectedRateLimitMaxRequest := int(50_000)
 		expectedRateLimitExpirationDuration := time.Minute
+		expectedShutdownTimeout := 30 * time.Second
 
 		os.Setenv("HTTP_PORT", strconv.Itoa(expectedPort))
 		os.Setenv("HTTP_POST_BODY_LIMIT", strconv.Itoa(expectedPostBodyLimit))
@@ -27,6 +28,7 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("HTTP_WRITE_TIMEOUT", fmt.Sprintf("%v", expectedWriteTimeout))
 		os.Setenv("HTTP_RATE_LIMIT_MAX_REQUEST", strconv.Itoa(expectedRateLimitMaxRequest))
 		os.Setenv("HTTP_RATE_LIMIT_EXPIRATION_DURATION", fmt.Sprintf("%v", expectedRateLimitExpirationDuration))
+		os.Setenv("HTTP_SHUTDOWN_TIMEOUT", fmt.Sprintf("%v", expectedShutdownTimeout))
 
 		cfg, err := LoadConfig()
 
@@ -37,6 +39,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedWriteTimeout)
 		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedRateLimitMaxRequest)
 		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedRateLimitExpirationDuration)
+		assert.Equal(t, cfg.Server.ShutdownTimeout, expectedShutdownTimeout)
 	})
 	t.Run("success fetch kafka config", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
@@ -133,12 +136,15 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultWriteTimeout := time.Second * 20
 		expectedDefaultRateLimitMaxRequest := int(50_000)
 		expectedDefaultRateLimitExpirationDuration := time.Minute
+		expectedDefaultShutdownTimeout := 30 * time.Second
 		expectedDefaultKafkaDialerTimeout := 10 * time.Second
 		expectedDefaultKafkaMaxBytes := 10485760 // 10MB
 
 		// Unset Kafka environment variables to test defaults
 		os.Unsetenv("KAFKA_DIALER_TIMEOUT")
 		os.Unsetenv("KAFKA_MAX_BYTES")
+		// Unset shutdown timeout to test default
+		os.Unsetenv("HTTP_SHUTDOWN_TIMEOUT")
 
 		cfg, err := LoadConfig()
 
@@ -149,6 +155,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedDefaultWriteTimeout)
 		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedDefaultRateLimitMaxRequest)
 		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedDefaultRateLimitExpirationDuration)
+		assert.Equal(t, cfg.Server.ShutdownTimeout, expectedDefaultShutdownTimeout)
 		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedDefaultKafkaDialerTimeout)
 		assert.Equal(t, cfg.Kafka.MaxBytes, expectedDefaultKafkaMaxBytes)
 	})

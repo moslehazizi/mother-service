@@ -43,6 +43,12 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	if err != nil {
 		return fmt.Errorf("create kafka event producer: %w", err)
 	}
+	defer func() {
+		err := eventProducer.Close()
+		if err != nil {
+			log.Printf("failed to close event producer: %v", err)
+		}
+	}()
 
 	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
 	if err != nil {

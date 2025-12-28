@@ -34,7 +34,9 @@ to quickly create a Cobra application.`,
 			return
 		}
 
-		ctx := context.Background()
+		// Create a context that can be cancelled
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
 
 		err = server.Serve(ctx, &cfg)
 		if err != nil {

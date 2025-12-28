@@ -8,12 +8,14 @@ import (
 	"log"
 	"mother-service/config"
 	"mother-service/internal/jobs"
+	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/joho/godotenv"
 	"github.com/spf13/cobra"
 )
 
-// jobsCmd represents the jobs command.
 var jobsCmd = &cobra.Command{
 	Use:   "jobs",
 	Short: "A brief description of your command",
@@ -33,15 +35,42 @@ to quickly create a Cobra application.`,
 			return
 		}
 
-		ctx := context.Background()
+		// Create a context that can be cancelled
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
 
-		factorialService, err := jobs.Serve(ctx, &cfg)
-		if err != nil {
-			log.Fatal("could not serve job:", err)
+		// Set up signal handling for graceful shutdown
+		sigChan := make(chan os.Signal, 1)
+		signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+
+		// Run the consumer job in a goroutine
+		jobDone := make(chan struct{})
+		go func() {
+			if err := jobs.Serve(ctx, &cfg); err != nil {
+				log.Println("could not serve job:", err)
+			}
+			close(jobDone)
+		}()
+
+		// Wait for shutdown signal or job completion
+		select {
+		case sig := <-sigChan:
+			log.Printf("Received signal: %v. Initiating graceful shutdown...", sig)
+			cancel() // Cancel the context to stop the job
+
+			// Give the job some time to finish gracefully
+			shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), cfg.Server.ShutdownTimeout)
+			defer shutdownCancel()
+
+			select {
+			case <-jobDone:
+				log.Println("Job completed gracefully")
+			case <-shutdownCtx.Done():
+				log.Println("Shutdown timeout reached, forcing exit")
+			}
+		case <-jobDone:
+			log.Println("Job completed")
 		}
-		calculationConsumerJob := jobs.NewCalculationConsumerJob(factorialService)
-		factorialCha := make(chan []byte)
-		calculationConsumerJob.RunCalculationConsumer(ctx, cfg.Kafka.DatabaseTopic, factorialCha)
 	},
 }
 

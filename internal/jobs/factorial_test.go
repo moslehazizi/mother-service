@@ -21,8 +21,7 @@ func TestRunCalculationConsumer(t *testing.T) {
 		factorialTopic := "factorial"
 
 		factorialService := new(mocks.FactorialService)
-
-		j := NewCalculationConsumerJob(factorialService)
+		j := &CalculationConsumerJob{factorialService}
 
 		factorialService.On("Consume", mock.Anything, "factorial", factorialCha).Return(fmt.Errorf("failed to consume data"))
 
@@ -40,7 +39,7 @@ func TestRunCalculationConsumer(t *testing.T) {
 
 		factorialService := new(mocks.FactorialService)
 
-		j := NewCalculationConsumerJob(factorialService)
+		j := &CalculationConsumerJob{factorialService}
 
 		go func() {
 			time.Sleep(100 * time.Millisecond)
@@ -65,7 +64,7 @@ func TestRunCalculationConsumer(t *testing.T) {
 
 		factorialService := new(mocks.FactorialService)
 
-		j := NewCalculationConsumerJob(factorialService)
+		j := &CalculationConsumerJob{factorialService}
 
 		go func() {
 			time.Sleep(100 * time.Millisecond)

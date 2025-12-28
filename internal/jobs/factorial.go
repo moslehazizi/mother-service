@@ -9,31 +9,29 @@ import (
 	"mother-service/internal/usecase"
 )
 
-func Serve(ctx context.Context, cfg *config.Config) (usecase.FactorialService, error) {
+type CalculationConsumerJob struct {
+	factorialUseCase usecase.FactorialService
+}
+
+func Serve(ctx context.Context, cfg *config.Config) error {
 	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
 	if err != nil {
-		return nil, fmt.Errorf("could not connect to postgres: %w", err)
+		return fmt.Errorf("could not open postgres connection: %w", err)
 	}
 	repository := postgres.NewFactorialRepository(db)
 
 	eventConsumer, err := provider.NewKafkaEventConsumer(ctx, cfg)
 	if err != nil {
-		return nil, fmt.Errorf("could not create kafka event consumer: %w", err)
+		return fmt.Errorf("could not create kafka event consumer: %w", err)
 	}
 
 	factorialService := usecase.NewFactorialService(repository, nil, eventConsumer)
 
-	return factorialService, nil
-}
+	calculationConsumerJob := &CalculationConsumerJob{factorialService}
+	factorialCha := make(chan []byte)
+	calculationConsumerJob.RunCalculationConsumer(ctx, cfg.Kafka.DatabaseTopic, factorialCha)
 
-func NewCalculationConsumerJob(factorialUseCase usecase.FactorialService) *CalculationConsumerJob {
-	return &CalculationConsumerJob{
-		factorialUseCase: factorialUseCase,
-	}
-}
-
-type CalculationConsumerJob struct {
-	factorialUseCase usecase.FactorialService
+	return nil
 }
 
 func (j *CalculationConsumerJob) RunCalculationConsumer(ctx context.Context, topic string, ch chan []byte) {
