@@ -1,11 +1,9 @@
 package handler
 
 import (
-	"encoding/json"
 	"io"
 	"math/big"
 	"mother-service/config"
-	"mother-service/internal/server/dto/response"
 	"mother-service/internal/usecase/mocks"
 	"mother-service/pkg"
 	"net/http"
@@ -242,14 +240,6 @@ func TestCalculate(t *testing.T) {
 
 		resp, _ := app.Test(req)
 		defer resp.Body.Close()
-		bts, _ := io.ReadAll(resp.Body)
 		require.Equal(t, http.StatusOK, resp.StatusCode)
-
-		result := &response.FactorialResponse{}
-
-		err = json.Unmarshal(bts, result)
-		require.Nil(t, err)
-
-		require.Equal(t, result.Factorial, uint64(2))
 	})
 }

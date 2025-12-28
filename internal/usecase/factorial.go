@@ -9,8 +9,6 @@ import (
 	"mother-service/internal/provider"
 	"mother-service/internal/repository"
 	"mother-service/pkg"
-
-	"log"
 )
 
 type FactorialService interface {
@@ -54,8 +52,6 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int,
 		return nil, fmt.Errorf("failed to marshal event data: %w", err)
 	}
 
-	// TODO: read topic from config
-	log.Println("API called", string(bts))
 	err = service.eventProducer.SendEvent(ctx, bts, topic)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
