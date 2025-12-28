@@ -31,7 +31,7 @@ func TestRunCalculationConsumer(t *testing.T) {
 	})
 
 	t.Run("failed case - database error", func(t *testing.T) {
-		ctx, cancel := context.WithTimeout(t.Context(), time.Second*3600)
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second*1)
 		defer cancel()
 
 		factorialCha := make(chan []byte)
