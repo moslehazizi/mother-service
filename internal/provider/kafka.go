@@ -54,6 +54,11 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 }
 
 func (eventProducer *kafkaEventProducer) SendEvent(ctx context.Context, payload []byte, topic string) error {
+	log.Printf("eventProducer: %v\n", eventProducer)
+	log.Printf("eventProducer.writer: %v\n", eventProducer.writer)
+	log.Println("topic", topic)
+	log.Printf("payload: %v\n", payload)
+
 	err := eventProducer.writer.WriteMessages(ctx,
 		kafka.Message{
 			Topic: topic,

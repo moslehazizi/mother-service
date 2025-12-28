@@ -12,7 +12,7 @@ services:
 
     mother-jobs-service:
       image: challenge-mother-service:TAG_NAME
-      container_name: challenge-mother-service
+      container_name: challenge-mother-jobs-service
       restart: unless-stopped
       env_file:
         - ../.env
