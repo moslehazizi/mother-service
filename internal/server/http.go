@@ -13,7 +13,6 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
-	"github.com/segmentio/kafka-go"
 )
 
 func Serve(ctx context.Context, cfg *config.Config) error {
@@ -40,17 +39,16 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 		},
 	}))
 
-	// app.Use(cors.New(cors.Config{
-	// 	AllowOrigins: "*",
-	// 	AllowMethods: "GET,POST,PUT,DELETE,PATCH,OPTIONS",
-	// 	AllowHeaders: "*",
-	// }))
-
-	kafkaWriter := &kafka.Writer{
-		Addr: kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
+	eventProducer, err := provider.NewKafkaEventProducer(ctx, cfg)
+	if err != nil {
+		return fmt.Errorf("create kafka event producer: %w", err)
 	}
-	eventProducer := provider.NewKafkaEventProducer(kafkaWriter)
-	defer kafkaWriter.Close()
+	defer func() {
+		err := eventProducer.Close()
+		if err != nil {
+			log.Printf("failed to close event producer: %v", err)
+		}
+	}()
 
 	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
 	if err != nil {
@@ -59,8 +57,8 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 
 	repository := postgres.NewFactorialRepository(db)
 
-	factorialService := usecase.NewFactorialService(repository, eventProducer)
-	h := handler.NewFactorialHandler(factorialService)
+	factorialService := usecase.NewFactorialService(repository, eventProducer, nil)
+	h := handler.NewFactorialHandler(factorialService, cfg)
 
 	apiV1 := app.Group("/api/v1")
 
@@ -70,9 +68,27 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	log.Printf("🚀 Fiber server started on :%d\n", cfg.Server.Port)
 
 	addr := fmt.Sprintf(":%d", cfg.Server.Port)
-	if err := app.Listen(addr); err != nil {
-		return fmt.Errorf("fiber listen on %s failed: %w", addr, err)
-	}
 
-	return nil
+	// Start server in a goroutine
+	errChan := make(chan error, 1)
+	go func() {
+		if err := app.Listen(addr); err != nil {
+			errChan <- fmt.Errorf("fiber listen on %s failed: %w", addr, err)
+		}
+	}()
+
+	// Wait for context cancellation or server error
+	select {
+	case <-ctx.Done():
+		log.Println("Shutting down server gracefully...")
+		// Gracefully shutdown the server
+		if err := app.Shutdown(); err != nil {
+			return fmt.Errorf("fiber shutdown failed: %w", err)
+		}
+		log.Println("Server shut down successfully")
+
+		return nil
+	case err := <-errChan:
+		return err
+	}
 }

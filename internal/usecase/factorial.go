@@ -9,27 +9,35 @@ import (
 	"mother-service/internal/provider"
 	"mother-service/internal/repository"
 	"mother-service/pkg"
+
+	"log"
 )
 
 type FactorialService interface {
-	Calculate(ctx context.Context, number *big.Int) (*big.Int, error)
+	Calculate(ctx context.Context, number *big.Int, topic string) (*big.Int, error)
 	StoreFactorialResult(ctx context.Context, msg []byte) error
+	Consume(ctx context.Context, topic string, ch chan []byte) error
 }
 
 type factorialService struct {
 	factorialRepo repository.FactorialRepository
 	eventProducer provider.EventProducer
+	eventConsumer provider.EventConsumer
 }
 
-func NewFactorialService(factorialRepo repository.FactorialRepository,
-	eventProducer provider.EventProducer) FactorialService {
+func NewFactorialService(
+	factorialRepo repository.FactorialRepository,
+	eventProducer provider.EventProducer,
+	eventConsumer provider.EventConsumer,
+) FactorialService {
 	return &factorialService{
 		factorialRepo: factorialRepo,
 		eventProducer: eventProducer,
+		eventConsumer: eventConsumer,
 	}
 }
 
-func (service *factorialService) Calculate(ctx context.Context, number *big.Int) (*big.Int, error) {
+func (service *factorialService) Calculate(ctx context.Context, number *big.Int, topic string) (*big.Int, error) {
 	// Calculate factorial
 	output, err := pkg.FactorialCalculatorWithBigInt(number)
 	if err != nil {
@@ -47,7 +55,8 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	}
 
 	// TODO: read topic from config
-	err = service.eventProducer.SendEvent(ctx, bts, "factorial")
+	log.Println("API called", string(bts))
+	err = service.eventProducer.SendEvent(ctx, bts, topic)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
 	}
@@ -70,6 +79,15 @@ func (service *factorialService) StoreFactorialResult(ctx context.Context, msg [
 	err = service.factorialRepo.Create(ctx, factorial)
 	if err != nil {
 		return fmt.Errorf("failed to store factorial result: %w", err)
+	}
+
+	return nil
+}
+
+func (service *factorialService) Consume(ctx context.Context, topic string, ch chan []byte) error {
+	err := service.eventConsumer.Consume(ctx, topic, ch)
+	if err != nil {
+		return fmt.Errorf("%w: %w", pkg.ErrFailedToConsumeData, err)
 	}
 
 	return nil

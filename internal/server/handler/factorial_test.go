@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"io"
 	"math/big"
+	"mother-service/config"
 	"mother-service/internal/server/dto/response"
 	"mother-service/internal/usecase/mocks"
 	"mother-service/pkg"
@@ -13,23 +14,29 @@ import (
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 )
 
 func TestNewFactorialHandler(t *testing.T) {
+	cfg, err := config.LoadConfig()
+	assert.Nil(t, err)
+
 	t.Run("nil service", func(t *testing.T) {
-		h := NewFactorialHandler(nil)
+		h := NewFactorialHandler(nil, &cfg)
 		require.Nil(t, h.factorialService)
 	})
 	t.Run("valid service", func(t *testing.T) {
-		h := NewFactorialHandler(&mocks.FactorialService{})
+		h := NewFactorialHandler(&mocks.FactorialService{}, &cfg)
 		require.NotNil(t, h.factorialService)
 	})
 }
 
 func TestCalculate(t *testing.T) {
 	t.Run("zero is not allowed", func(t *testing.T) {
+		cfg, err := config.LoadConfig()
+		assert.Nil(t, err)
 		app := fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -38,8 +45,8 @@ func TestCalculate(t *testing.T) {
 			},
 		})
 		mockSvc := new(mocks.FactorialService)
-		mockSvc.On("Calculate", mock.Anything, big.NewInt(0)).Return(nil, pkg.ErrNumberTooSmall)
-		h := NewFactorialHandler(mockSvc)
+		mockSvc.On("Calculate", mock.Anything, big.NewInt(0), "").Return(nil, pkg.ErrNumberTooSmall)
+		h := NewFactorialHandler(mockSvc, &cfg)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -52,9 +59,11 @@ func TestCalculate(t *testing.T) {
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 		bts, _ := io.ReadAll(resp.Body)
 		require.Contains(t, string(bts), InvalidFactorialInput)
-		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(0))
+		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(0), "")
 	})
 	t.Run("negative numbers are not allowed", func(t *testing.T) {
+		cfg, err := config.LoadConfig()
+		assert.Nil(t, err)
 		app := fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -63,8 +72,8 @@ func TestCalculate(t *testing.T) {
 			},
 		})
 		mockSvc := new(mocks.FactorialService)
-		mockSvc.On("Calculate", mock.Anything, big.NewInt(-1)).Return(nil, pkg.ErrNumberTooSmall)
-		h := NewFactorialHandler(mockSvc)
+		mockSvc.On("Calculate", mock.Anything, big.NewInt(-1), "").Return(nil, pkg.ErrNumberTooSmall)
+		h := NewFactorialHandler(mockSvc, &cfg)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -77,9 +86,11 @@ func TestCalculate(t *testing.T) {
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 		bts, _ := io.ReadAll(resp.Body)
 		require.Contains(t, string(bts), InvalidFactorialInput)
-		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(-1))
+		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(-1), "")
 	})
 	t.Run("floating numbers are not allowed", func(t *testing.T) {
+		cfg, err := config.LoadConfig()
+		assert.Nil(t, err)
 		app := fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -88,7 +99,7 @@ func TestCalculate(t *testing.T) {
 			},
 		})
 		mockSvc := new(mocks.FactorialService)
-		h := NewFactorialHandler(mockSvc)
+		h := NewFactorialHandler(mockSvc, &cfg)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -102,7 +113,10 @@ func TestCalculate(t *testing.T) {
 		bts, _ := io.ReadAll(resp.Body)
 		require.Contains(t, string(bts), InvalidFactorialInput)
 	})
+
 	t.Run("non numeric strings are not allowed", func(t *testing.T) {
+		cfg, err := config.LoadConfig()
+		assert.Nil(t, err)
 		app := fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -111,7 +125,7 @@ func TestCalculate(t *testing.T) {
 			},
 		})
 		mockSvc := new(mocks.FactorialService)
-		h := NewFactorialHandler(mockSvc)
+		h := NewFactorialHandler(mockSvc, &cfg)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -126,6 +140,8 @@ func TestCalculate(t *testing.T) {
 		require.Contains(t, string(bts), InvalidFactorialInput)
 	})
 	t.Run("max allowed number exceeded", func(t *testing.T) {
+		cfg, err := config.LoadConfig()
+		assert.Nil(t, err)
 		app := fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -134,8 +150,8 @@ func TestCalculate(t *testing.T) {
 			},
 		})
 		mockSvc := new(mocks.FactorialService)
-		h := NewFactorialHandler(mockSvc)
-		mockSvc.On("Calculate", mock.Anything, big.NewInt(100_001)).Return(nil, pkg.ErrNumberTooLarge)
+		h := NewFactorialHandler(mockSvc, &cfg)
+		mockSvc.On("Calculate", mock.Anything, big.NewInt(100_001), "").Return(nil, pkg.ErrNumberTooLarge)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -148,9 +164,11 @@ func TestCalculate(t *testing.T) {
 		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 		bts, _ := io.ReadAll(resp.Body)
 		require.Contains(t, string(bts), MaxInputExceeded)
-		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(100_001))
+		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(100_001), "")
 	})
 	t.Run("input is required", func(t *testing.T) {
+		cfg, err := config.LoadConfig()
+		assert.Nil(t, err)
 		app := fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -159,7 +177,8 @@ func TestCalculate(t *testing.T) {
 			},
 		})
 		mockSvc := new(mocks.FactorialService)
-		h := NewFactorialHandler(mockSvc)
+
+		h := NewFactorialHandler(mockSvc, &cfg)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -174,6 +193,8 @@ func TestCalculate(t *testing.T) {
 		require.Contains(t, string(bts), InputIsRequired)
 	})
 	t.Run("unexpected error", func(t *testing.T) {
+		cfg, err := config.LoadConfig()
+		assert.Nil(t, err)
 		app := fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -182,8 +203,8 @@ func TestCalculate(t *testing.T) {
 			},
 		})
 		mockSvc := new(mocks.FactorialService)
-		h := NewFactorialHandler(mockSvc)
-		mockSvc.On("Calculate", mock.Anything, big.NewInt(20)).Return(nil, pkg.ErrInternalServerError)
+		h := NewFactorialHandler(mockSvc, &cfg)
+		mockSvc.On("Calculate", mock.Anything, big.NewInt(20), "").Return(nil, pkg.ErrInternalServerError)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -196,10 +217,12 @@ func TestCalculate(t *testing.T) {
 		require.Equal(t, http.StatusInternalServerError, resp.StatusCode)
 		bts, _ := io.ReadAll(resp.Body)
 		require.Contains(t, string(bts), InternalServerError)
-		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(20))
+		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(20), "")
 	})
 
 	t.Run("done", func(t *testing.T) {
+		cfg, err := config.LoadConfig()
+		assert.Nil(t, err)
 		app := fiber.New(fiber.Config{
 			ErrorHandler: func(c *fiber.Ctx, err error) error {
 				return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
@@ -208,8 +231,8 @@ func TestCalculate(t *testing.T) {
 			},
 		})
 		mockSvc := new(mocks.FactorialService)
-		h := NewFactorialHandler(mockSvc)
-		mockSvc.On("Calculate", mock.Anything, big.NewInt(2)).Return(big.NewInt(2), nil)
+		h := NewFactorialHandler(mockSvc, &cfg)
+		mockSvc.On("Calculate", mock.Anything, big.NewInt(2), "").Return(big.NewInt(2), nil)
 
 		app.Post("/factorial/calc", h.Calculate())
 
@@ -224,7 +247,7 @@ func TestCalculate(t *testing.T) {
 
 		result := &response.FactorialResponse{}
 
-		err := json.Unmarshal(bts, result)
+		err = json.Unmarshal(bts, result)
 		require.Nil(t, err)
 
 		require.Equal(t, result.Factorial, uint64(2))

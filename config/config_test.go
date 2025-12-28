@@ -20,6 +20,7 @@ func TestLoadConfig(t *testing.T) {
 		expectedWriteTimeout := time.Second * 20
 		expectedRateLimitMaxRequest := int(50_000)
 		expectedRateLimitExpirationDuration := time.Minute
+		expectedShutdownTimeout := 30 * time.Second
 
 		os.Setenv("HTTP_PORT", strconv.Itoa(expectedPort))
 		os.Setenv("HTTP_POST_BODY_LIMIT", strconv.Itoa(expectedPostBodyLimit))
@@ -27,6 +28,7 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("HTTP_WRITE_TIMEOUT", fmt.Sprintf("%v", expectedWriteTimeout))
 		os.Setenv("HTTP_RATE_LIMIT_MAX_REQUEST", strconv.Itoa(expectedRateLimitMaxRequest))
 		os.Setenv("HTTP_RATE_LIMIT_EXPIRATION_DURATION", fmt.Sprintf("%v", expectedRateLimitExpirationDuration))
+		os.Setenv("HTTP_SHUTDOWN_TIMEOUT", fmt.Sprintf("%v", expectedShutdownTimeout))
 
 		cfg, err := LoadConfig()
 
@@ -37,19 +39,58 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedWriteTimeout)
 		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedRateLimitMaxRequest)
 		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedRateLimitExpirationDuration)
+		assert.Equal(t, cfg.Server.ShutdownTimeout, expectedShutdownTimeout)
 	})
 	t.Run("success fetch kafka config", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
 		expectedKafkaPort := 9092
+		expectedKafkaUsername := "kafka_user"
+		expectedKafkaPassword := "kafka_password_123"
+		expectedKafkaDbTopic := "factorial"
+		expectedKafkaDialerTimeout := 15 * time.Second
+		expectedKafkaMaxBytes := 20 * 1024 * 1024 // 20MB
 
 		os.Setenv("KAFKA_HOST", expectedKafkaHost)
 		os.Setenv("KAFKA_PORT", strconv.Itoa(expectedKafkaPort))
+		os.Setenv("KAFKA_USERNAME", expectedKafkaUsername)
+		os.Setenv("KAFKA_PASSWORD", expectedKafkaPassword)
+		os.Setenv("KAFKA_DATABASE_TOPIC", expectedKafkaDbTopic)
+		os.Setenv("KAFKA_DIALER_TIMEOUT", fmt.Sprintf("%v", expectedKafkaDialerTimeout))
+		os.Setenv("KAFKA_MAX_BYTES", strconv.Itoa(expectedKafkaMaxBytes))
 
 		cfg, err := LoadConfig()
 
 		assert.NoError(t, err)
 		assert.Equal(t, cfg.Kafka.Host, expectedKafkaHost)
 		assert.Equal(t, cfg.Kafka.Port, expectedKafkaPort)
+		assert.Equal(t, cfg.Kafka.Username, expectedKafkaUsername)
+		assert.Equal(t, cfg.Kafka.Password, expectedKafkaPassword)
+		assert.Equal(t, cfg.Kafka.DatabaseTopic, expectedKafkaDbTopic)
+		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedKafkaDialerTimeout)
+		assert.Equal(t, cfg.Kafka.MaxBytes, expectedKafkaMaxBytes)
+
+	})
+	t.Run("success fetch kafka config without username and password", func(t *testing.T) {
+		expectedKafkaHost := "127.0.0.1"
+		expectedKafkaPort := 9092
+		expectedKafkaDbTopic := "factorial"
+
+		os.Setenv("KAFKA_HOST", expectedKafkaHost)
+		os.Setenv("KAFKA_PORT", strconv.Itoa(expectedKafkaPort))
+		os.Setenv("KAFKA_DATABASE_TOPIC", expectedKafkaDbTopic)
+		// Explicitly unset username and password to test backward compatibility
+		os.Unsetenv("KAFKA_USERNAME")
+		os.Unsetenv("KAFKA_PASSWORD")
+
+		cfg, err := LoadConfig()
+
+		assert.NoError(t, err)
+		assert.Equal(t, cfg.Kafka.Host, expectedKafkaHost)
+		assert.Equal(t, cfg.Kafka.Port, expectedKafkaPort)
+		assert.Equal(t, cfg.Kafka.Username, "")
+		assert.Equal(t, cfg.Kafka.Password, "")
+		assert.Equal(t, cfg.Kafka.DatabaseTopic, expectedKafkaDbTopic)
+
 	})
 	t.Run("success fetch postgres config", func(t *testing.T) {
 		expectedPostgresHost := "127.0.0.1"
@@ -95,6 +136,15 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultWriteTimeout := time.Second * 20
 		expectedDefaultRateLimitMaxRequest := int(50_000)
 		expectedDefaultRateLimitExpirationDuration := time.Minute
+		expectedDefaultShutdownTimeout := 30 * time.Second
+		expectedDefaultKafkaDialerTimeout := 10 * time.Second
+		expectedDefaultKafkaMaxBytes := 10485760 // 10MB
+
+		// Unset Kafka environment variables to test defaults
+		os.Unsetenv("KAFKA_DIALER_TIMEOUT")
+		os.Unsetenv("KAFKA_MAX_BYTES")
+		// Unset shutdown timeout to test default
+		os.Unsetenv("HTTP_SHUTDOWN_TIMEOUT")
 
 		cfg, err := LoadConfig()
 
@@ -105,6 +155,9 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedDefaultWriteTimeout)
 		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedDefaultRateLimitMaxRequest)
 		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedDefaultRateLimitExpirationDuration)
+		assert.Equal(t, cfg.Server.ShutdownTimeout, expectedDefaultShutdownTimeout)
+		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedDefaultKafkaDialerTimeout)
+		assert.Equal(t, cfg.Kafka.MaxBytes, expectedDefaultKafkaMaxBytes)
 	})
 
 	t.Run("error - invalid environment variable value", func(t *testing.T) {

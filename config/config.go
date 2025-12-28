@@ -21,11 +21,17 @@ type Server struct {
 	WriteTimeout                time.Duration `envconfig:"HTTP_WRITE_TIMEOUT" default:"20s"`
 	RateLimitMaxRequest         int           `envconfig:"HTTP_RATE_LIMIT_MAX_REQUEST" default:"50000"`
 	RateLimitExpirationDuration time.Duration `envconfig:"HTTP_RATE_LIMIT_EXPIRATION_DURATION" default:"1m"`
+	ShutdownTimeout             time.Duration `envconfig:"HTTP_SHUTDOWN_TIMEOUT" default:"30s"`
 }
 
 type Kafka struct {
-	Host string `envconfig:"KAFKA_HOST"`
-	Port int    `envconfig:"KAFKA_PORT"`
+	Host          string        `envconfig:"KAFKA_HOST"`
+	Port          int           `envconfig:"KAFKA_PORT"`
+	Username      string        `envconfig:"KAFKA_USERNAME"`
+	Password      string        `envconfig:"KAFKA_PASSWORD"`
+	DatabaseTopic string        `envconfig:"KAFKA_DATABASE_TOPIC"`
+	DialerTimeout time.Duration `envconfig:"KAFKA_DIALER_TIMEOUT" default:"10s"`
+	MaxBytes      int           `envconfig:"KAFKA_MAX_BYTES" default:"10485760"` // 10MB = 10 * 1024 * 1024
 }
 
 type Postgres struct {
