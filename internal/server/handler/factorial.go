@@ -17,6 +17,7 @@ const (
 	InvalidFactorialInput = "عدد صفر، اعداد منفی، اعشاری، و حروف مجاز نمی باشند."
 	InternalServerError   = "خطایی در سرور رخ داده است لطفا بعدا تلاش کنید."
 	InputIsRequired       = "مقدار ورودی الزامی است."
+	base10                = 10
 )
 
 var MaxInputExceeded = fmt.Sprintf("حداکثر عدد مجاز %d می باشد.", pkg.MaxAllowed)
@@ -52,7 +53,7 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 		}
 
 		input := big.NewInt(0)
-		input, ok := input.SetString(*req.Input, 10)
+		input, ok := input.SetString(*req.Input, base10)
 		if !ok {
 			return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{
 				"error": InvalidFactorialInput,
