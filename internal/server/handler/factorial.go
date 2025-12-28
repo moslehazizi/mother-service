@@ -20,7 +20,7 @@ const (
 	base10                = 10
 )
 
-var MaxInputExceeded = fmt.Sprintf("حداکثر عدد مجاز %d می باشد.", pkg.MaxAllowed)
+var MaxInputExceeded = fmt.Sprintf("حداکثر عدد مجاز %d می باشد.", pkg.MaxAllowedBig)
 
 type FactorialHandler struct {
 	factorialService usecase.FactorialService
