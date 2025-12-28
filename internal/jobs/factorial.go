@@ -63,7 +63,7 @@ func (j *CalculationConsumerJob) RunCalculationConsumer(ctx context.Context, top
 			if err != nil {
 				log.Println("could not store factorial result", err)
 
-				return
+				continue
 			}
 		}
 	}
