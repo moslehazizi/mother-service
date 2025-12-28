@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	consumermocks "mother-service/internal/provider/mocks"
-
 	"github.com/stretchr/testify/mock"
 )
 
@@ -23,15 +21,14 @@ func TestRunCalculationConsumer(t *testing.T) {
 		factorialTopic := "factorial"
 
 		factorialService := new(mocks.FactorialService)
-		kafkaConsumer := new(consumermocks.KafkaMock)
 
-		j := NewCalculationConsumerJob(factorialService, kafkaConsumer)
+		j := NewCalculationConsumerJob(factorialService)
 
-		kafkaConsumer.On("Consume", mock.Anything, "factorial", factorialCha).Return(fmt.Errorf("failed to consume data"))
+		factorialService.On("Consume", mock.Anything, "factorial", factorialCha).Return(fmt.Errorf("failed to consume data"))
 
 		j.RunCalculationConsumer(ctx, factorialTopic, factorialCha)
 
-		kafkaConsumer.AssertCalled(t, "Consume", mock.Anything, "factorial", factorialCha)
+		factorialService.AssertCalled(t, "Consume", mock.Anything, "factorial", factorialCha)
 	})
 
 	t.Run("failed case - database error", func(t *testing.T) {
@@ -42,22 +39,21 @@ func TestRunCalculationConsumer(t *testing.T) {
 		factorialTopic := "factorial"
 
 		factorialService := new(mocks.FactorialService)
-		kafkaConsumer := new(consumermocks.KafkaMock)
 
-		j := NewCalculationConsumerJob(factorialService, kafkaConsumer)
+		j := NewCalculationConsumerJob(factorialService)
 
 		go func() {
 			time.Sleep(100 * time.Millisecond)
 			factorialCha <- []byte("sample")
 		}()
 
-		kafkaConsumer.On("Consume", mock.Anything, "factorial", factorialCha).Return(nil)
+		factorialService.On("Consume", mock.Anything, "factorial", factorialCha).Return(nil)
 		factorialService.On("StoreFactorialResult", mock.Anything, []byte("sample")).Return(fmt.Errorf("%w: %w", pkg.ErrFailedToUnmarshalEventData, errors.New("failed to unmarshal data")))
 
 		j.RunCalculationConsumer(ctx, factorialTopic, factorialCha)
 
 		factorialService.AssertCalled(t, "StoreFactorialResult", mock.Anything, []byte("sample"))
-		kafkaConsumer.AssertCalled(t, "Consume", mock.Anything, "factorial", factorialCha)
+		factorialService.AssertCalled(t, "Consume", mock.Anything, "factorial", factorialCha)
 	})
 
 	t.Run("success case", func(t *testing.T) {
@@ -68,21 +64,20 @@ func TestRunCalculationConsumer(t *testing.T) {
 		factorialTopic := "factorial"
 
 		factorialService := new(mocks.FactorialService)
-		kafkaConsumer := new(consumermocks.KafkaMock)
 
-		j := NewCalculationConsumerJob(factorialService, kafkaConsumer)
+		j := NewCalculationConsumerJob(factorialService)
 
 		go func() {
 			time.Sleep(100 * time.Millisecond)
 			factorialCha <- []byte("sample")
 		}()
 
-		kafkaConsumer.On("Consume", mock.Anything, "factorial", factorialCha).Return(nil)
+		factorialService.On("Consume", mock.Anything, "factorial", factorialCha).Return(nil)
 		factorialService.On("StoreFactorialResult", mock.Anything, []byte("sample")).Return(nil)
 
 		j.RunCalculationConsumer(ctx, factorialTopic, factorialCha)
 
 		factorialService.AssertCalled(t, "StoreFactorialResult", mock.Anything, []byte("sample"))
-		kafkaConsumer.AssertCalled(t, "Consume", mock.Anything, "factorial", factorialCha)
+		factorialService.AssertCalled(t, "Consume", mock.Anything, "factorial", factorialCha)
 	})
 }

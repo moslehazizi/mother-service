@@ -5,20 +5,15 @@ package cmd
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"mother-service/config"
 	"mother-service/internal/jobs"
-	"mother-service/internal/provider"
-	"mother-service/internal/repository/postgres"
-	"mother-service/internal/usecase"
 
 	"github.com/joho/godotenv"
-	"github.com/segmentio/kafka-go"
 	"github.com/spf13/cobra"
 )
 
-// jobsCmd represents the jobs command
+// jobsCmd represents the jobs command.
 var jobsCmd = &cobra.Command{
 	Use:   "jobs",
 	Short: "A brief description of your command",
@@ -40,30 +35,11 @@ to quickly create a Cobra application.`,
 
 		ctx := context.Background()
 
-		kafkaWriter := &kafka.Writer{
-			Addr: kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
-		}
-		eventProducer := provider.NewKafkaEventProducer(kafkaWriter)
-		defer kafkaWriter.Close()
-
-		db, err := postgres.OpenConnection(ctx, cfg.Postgres)
+		factorialService, err := jobs.Serve(ctx, &cfg)
 		if err != nil {
-			return
+			log.Fatal("could not serve job:", err)
 		}
-		repository := postgres.NewFactorialRepository(db)
-
-		factorialService := usecase.NewFactorialService(repository, eventProducer)
-
-		kafkaReader := kafka.NewReader(kafka.ReaderConfig{
-			Brokers:   []string{fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)},
-			Topic:     cfg.Kafka.DatabaseTopic,
-			Partition: 0,
-			MaxBytes:  10e6, // 10MB
-		})
-		eventConsumer := provider.NewKafkaEventConsumer(kafkaReader)
-		defer kafkaReader.Close()
-
-		calculationConsumerJob := jobs.NewCalculationConsumerJob(factorialService, eventConsumer)
+		calculationConsumerJob := jobs.NewCalculationConsumerJob(factorialService)
 		factorialCha := make(chan []byte)
 		calculationConsumerJob.RunCalculationConsumer(ctx, cfg.Kafka.DatabaseTopic, factorialCha)
 	},

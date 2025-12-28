@@ -23,3 +23,10 @@ func (fsm *FactorialService) StoreFactorialResult(ctx context.Context, msg []byt
 
 	return args.Error(0)
 }
+
+// nolint
+func (fsm *FactorialService) Consume(ctx context.Context, topic string, ch chan []byte) error {
+	args := fsm.Called(ctx, topic, ch)
+
+	return args.Error(0)
+}

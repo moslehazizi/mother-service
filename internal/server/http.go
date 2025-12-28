@@ -13,7 +13,6 @@ import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
-	"github.com/segmentio/kafka-go"
 )
 
 func Serve(ctx context.Context, cfg *config.Config) error {
@@ -40,17 +39,10 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 		},
 	}))
 
-	// app.Use(cors.New(cors.Config{
-	// 	AllowOrigins: "*",
-	// 	AllowMethods: "GET,POST,PUT,DELETE,PATCH,OPTIONS",
-	// 	AllowHeaders: "*",
-	// }))
-
-	kafkaWriter := &kafka.Writer{
-		Addr: kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
+	eventProducer, err := provider.NewKafkaEventProducer(ctx, cfg)
+	if err != nil {
+		return fmt.Errorf("create kafka event producer: %w", err)
 	}
-	eventProducer := provider.NewKafkaEventProducer(kafkaWriter)
-	defer kafkaWriter.Close()
 
 	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
 	if err != nil {
@@ -59,7 +51,7 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 
 	repository := postgres.NewFactorialRepository(db)
 
-	factorialService := usecase.NewFactorialService(repository, eventProducer)
+	factorialService := usecase.NewFactorialService(repository, eventProducer, nil)
 	h := handler.NewFactorialHandler(factorialService)
 
 	apiV1 := app.Group("/api/v1")

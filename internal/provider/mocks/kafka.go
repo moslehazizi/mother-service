@@ -24,5 +24,9 @@ func (kafkaMock *KafkaMock) SendEvent(ctx context.Context, payload []byte, topic
 func (kafkaMock *KafkaMock) Consume(ctx context.Context, topic string, ch chan []byte) error {
 	args := kafkaMock.Called(ctx, topic, ch)
 
-	return args.Error(0)
+	if args.Error(0) != nil {
+		return fmt.Errorf("%w", args.Error(0))
+	}
+
+	return nil
 }
