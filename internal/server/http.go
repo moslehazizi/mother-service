@@ -58,7 +58,7 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	repository := postgres.NewFactorialRepository(db)
 
 	factorialService := usecase.NewFactorialService(repository, eventProducer, nil)
-	h := handler.NewFactorialHandler(factorialService)
+	h := handler.NewFactorialHandler(factorialService, cfg)
 
 	apiV1 := app.Group("/api/v1")
 
@@ -86,6 +86,7 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 			return fmt.Errorf("fiber shutdown failed: %w", err)
 		}
 		log.Println("Server shut down successfully")
+
 		return nil
 	case err := <-errChan:
 		return err

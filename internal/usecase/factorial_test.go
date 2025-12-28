@@ -25,8 +25,9 @@ func TestCalculate(t *testing.T) {
 
 		expectedResult := uint64(0)
 		sampleInput := uint64(0)
+		topic := "test"
 
-		result, err := service.Calculate(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput, topic)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooSmall), err.Error())
@@ -40,10 +41,11 @@ func TestCalculate(t *testing.T) {
 
 		sampleInput := uint64(1)
 		expectedResult := uint64(1)
+		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.Calculate(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput, topic)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -58,10 +60,11 @@ func TestCalculate(t *testing.T) {
 
 		sampleInput := uint64(5)
 		expectedResult := uint64(120)
+		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.Calculate(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput, topic)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -76,10 +79,11 @@ func TestCalculate(t *testing.T) {
 
 		sampleInput := uint64(20)
 		expectedResult := uint64(2432902008176640000)
+		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.Calculate(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput, topic)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -94,8 +98,9 @@ func TestCalculate(t *testing.T) {
 
 		sampleInput := uint64(21)
 		expectedResult := uint64(0)
+		topic := "test"
 
-		result, err := service.Calculate(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput, topic)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge), err.Error())
@@ -109,8 +114,9 @@ func TestCalculate(t *testing.T) {
 
 		sampleInput := uint64(100)
 		expectedResult := uint64(0)
+		topic := "test"
 
-		result, err := service.Calculate(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput, topic)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge), err.Error())
@@ -126,8 +132,9 @@ func TestCalculate(t *testing.T) {
 
 		sampleInput := uint64(1)
 		expectedResult := uint64(0)
+		topic := "test"
 
-		result, err := service.Calculate(t.Context(), sampleInput)
+		result, err := service.Calculate(t.Context(), sampleInput, topic)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, errors.New("something went wrong")), err.Error())

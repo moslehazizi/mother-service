@@ -11,8 +11,8 @@ type FactorialService struct {
 }
 
 // nolint
-func (fsm *FactorialService) Calculate(ctx context.Context, input uint64) (uint64, error) {
-	args := fsm.Called(ctx, input)
+func (fsm *FactorialService) Calculate(ctx context.Context, input uint64, topic string) (uint64, error) {
+	args := fsm.Called(ctx, input, topic)
 
 	return args.Get(0).(uint64), args.Error(1)
 }

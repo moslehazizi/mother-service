@@ -13,7 +13,7 @@ import (
 )
 
 type FactorialService interface {
-	Calculate(ctx context.Context, number uint64) (uint64, error)
+	Calculate(ctx context.Context, number uint64, topic string) (uint64, error)
 	StoreFactorialResult(ctx context.Context, msg []byte) error
 	Consume(ctx context.Context, topic string, ch chan []byte) error
 }
@@ -36,7 +36,7 @@ func NewFactorialService(
 	}
 }
 
-func (service *factorialService) Calculate(ctx context.Context, number uint64) (uint64, error) {
+func (service *factorialService) Calculate(ctx context.Context, number uint64, topic string) (uint64, error) {
 	// Calculate factorial
 	output, err := pkg.CalculateFactorial(number)
 	if err != nil {
@@ -55,7 +55,7 @@ func (service *factorialService) Calculate(ctx context.Context, number uint64) (
 
 	// TODO: read topic from config
 	log.Println("API called", string(bts))
-	err = service.eventProducer.SendEvent(ctx, bts, "factorial_db")
+	err = service.eventProducer.SendEvent(ctx, bts, topic)
 	if err != nil {
 		return 0, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
 	}

@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log"
 	"mother-service/config"
-	"time"
 
 	"github.com/segmentio/kafka-go"
 	"github.com/segmentio/kafka-go/sasl/plain"
@@ -55,14 +54,12 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 }
 
 func (eventProducer *kafkaEventProducer) SendEvent(ctx context.Context, payload []byte, topic string) error {
-	t := time.Now()
 	err := eventProducer.writer.WriteMessages(ctx,
 		kafka.Message{
 			Topic: topic,
 			Value: payload,
 		},
 	)
-	log.Println(t, time.Now().Sub(t).Milliseconds())
 
 	if err != nil {
 		return fmt.Errorf("failed to write messages: %w", err)
@@ -133,9 +130,10 @@ func (eventConsumer *kafkaConsumer) Consume(ctx context.Context, topic string, c
 		default:
 			m, err := eventConsumer.reader.ReadMessage(ctx)
 			if err != nil {
-				return fmt.Errorf("failed to read message: %w", err)
+				log.Println("error reading message from kafka:", err)
+
+				continue
 			}
-			// fmt.Printf("message at offset %d: %s = %s\n", m.Offset, string(m.Key), string(m.Value))
 			ch <- m.Value
 		}
 	}

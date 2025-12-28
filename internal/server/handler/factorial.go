@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"fmt"
+	"mother-service/config"
 	"mother-service/internal/server/dto/request"
 	"mother-service/internal/usecase"
 	"mother-service/pkg"
@@ -21,11 +22,13 @@ var MaxInputExceeded = fmt.Sprintf("حداکثر عدد مجاز %d می باش�
 
 type FactorialHandler struct {
 	factorialService usecase.FactorialService
+	config           *config.Config
 }
 
-func NewFactorialHandler(factorialService usecase.FactorialService) *FactorialHandler {
+func NewFactorialHandler(factorialService usecase.FactorialService, cfg *config.Config) *FactorialHandler {
 	return &FactorialHandler{
 		factorialService: factorialService,
+		config:           cfg,
 	}
 }
 
@@ -47,7 +50,7 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 			})
 		}
 
-		factorial, err := h.factorialService.Calculate(ctx.Context(), *req.Input)
+		factorial, err := h.factorialService.Calculate(ctx.Context(), *req.Input, h.config.Kafka.DatabaseTopic)
 		if err != nil {
 			if errors.Is(err, pkg.ErrNumberTooSmall) {
 				return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{

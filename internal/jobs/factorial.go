@@ -61,7 +61,7 @@ func (j *CalculationConsumerJob) RunCalculationConsumer(ctx context.Context, top
 		case data := <-ch:
 			err := j.factorialUseCase.StoreFactorialResult(ctx, data)
 			if err != nil {
-				cancel()
+				log.Println("could not store factorial result", err)
 
 				return
 			}
