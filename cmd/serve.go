@@ -37,6 +37,8 @@ to quickly create a Cobra application.`,
 			return
 		}
 
+		log.Println(envFile, cfg)
+
 		// Create a context that can be cancelled
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
