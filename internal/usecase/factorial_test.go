@@ -17,6 +17,16 @@ import (
 	providermocks "mother-service/internal/provider/mocks"
 )
 
+// func TestErrorInjection(t *testing.T) {
+// 	t.Run("failed case", func(t *testing.T) {
+// 		factorialRepo := new(mocks.FactorialRepository)
+// 		kafkaProducer := new(providermocks.KafkaMock)
+// 		kafkaConsumer := new(providermocks.KafkaMock)
+// 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+
+// 	})
+// }
+
 func TestCalculate(t *testing.T) {
 	t.Run("failed case - zero input", func(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)

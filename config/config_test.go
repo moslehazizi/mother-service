@@ -21,6 +21,10 @@ func TestLoadConfig(t *testing.T) {
 		expectedRateLimitMaxRequest := int(50_000)
 		expectedRateLimitExpirationDuration := time.Minute
 		expectedShutdownTimeout := 30 * time.Second
+		expectedErrorInjectionRate := 20
+		expectedDelayInjectionRate := 20
+		expectedDelayInjectionDurationMin := time.Millisecond * 50
+		expectedDelayInjectionDurationMax := time.Millisecond * 500
 
 		os.Setenv("HTTP_PORT", strconv.Itoa(expectedPort))
 		os.Setenv("HTTP_POST_BODY_LIMIT", strconv.Itoa(expectedPostBodyLimit))
@@ -29,6 +33,10 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("HTTP_RATE_LIMIT_MAX_REQUEST", strconv.Itoa(expectedRateLimitMaxRequest))
 		os.Setenv("HTTP_RATE_LIMIT_EXPIRATION_DURATION", fmt.Sprintf("%v", expectedRateLimitExpirationDuration))
 		os.Setenv("HTTP_SHUTDOWN_TIMEOUT", fmt.Sprintf("%v", expectedShutdownTimeout))
+		os.Setenv("HTTP_ERROR_INJECTION_RATE", fmt.Sprintf("%v", expectedErrorInjectionRate))
+		os.Setenv("HTTP_DELAY_INJECTION_RATE", fmt.Sprintf("%v", expectedDelayInjectionRate))
+		os.Setenv("HTTP_DELAY_INJECTION_DURATION_MIN", fmt.Sprintf("%v", expectedDelayInjectionDurationMin))
+		os.Setenv("HTTP_DELAY_INJECTION_DURATION_MAX", fmt.Sprintf("%v", expectedDelayInjectionDurationMax))
 
 		cfg, err := LoadConfig()
 
@@ -40,7 +48,12 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedRateLimitMaxRequest)
 		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedRateLimitExpirationDuration)
 		assert.Equal(t, cfg.Server.ShutdownTimeout, expectedShutdownTimeout)
+		assert.Equal(t, cfg.Server.ErrorInjectionRate, expectedErrorInjectionRate)
+		assert.Equal(t, cfg.Server.DelayInjectionRate, expectedDelayInjectionRate)
+		assert.Equal(t, cfg.Server.DelayInjectionDurationMin, expectedDelayInjectionDurationMin)
+		assert.Equal(t, cfg.Server.DelayInjectionDurationMax, expectedDelayInjectionDurationMax)
 	})
+
 	t.Run("success fetch kafka config", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
 		expectedKafkaPort := 9092
@@ -71,8 +84,8 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedKafkaDialerTimeout)
 		assert.Equal(t, cfg.Kafka.MaxBytes, expectedKafkaMaxBytes)
 		assert.Equal(t, cfg.Kafka.ConsumerGroup, expectedKafkaConsumerGroup)
-
 	})
+
 	t.Run("success fetch kafka config without username and password", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
 		expectedKafkaPort := 9092
@@ -95,6 +108,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.DatabaseTopic, expectedKafkaDbTopic)
 
 	})
+
 	t.Run("success fetch postgres config", func(t *testing.T) {
 		expectedPostgresHost := "127.0.0.1"
 		expectedPostgresPort := 5432
