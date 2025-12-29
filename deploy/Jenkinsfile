@@ -59,7 +59,7 @@ pipeline {
             credentialsId: "env-${branch}", 
             variable: 'ENV_SECRET',
           )]) {
-            sh 'cat ${ENV_SECRET} > .env'
+            sh 'cat ${ENV_SECRET} >> .env'
           }
 
           echo "Deploying branch ${branch}"
