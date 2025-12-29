@@ -49,6 +49,7 @@ func TestLoadConfig(t *testing.T) {
 		expectedKafkaDbTopic := "factorial"
 		expectedKafkaDialerTimeout := 15 * time.Second
 		expectedKafkaMaxBytes := 20 * 1024 * 1024 // 20MB
+		expectedKafkaConsumerGroup := "factorial-consumer-group"
 
 		os.Setenv("KAFKA_HOST", expectedKafkaHost)
 		os.Setenv("KAFKA_PORT", strconv.Itoa(expectedKafkaPort))
@@ -57,6 +58,7 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("KAFKA_DATABASE_TOPIC", expectedKafkaDbTopic)
 		os.Setenv("KAFKA_DIALER_TIMEOUT", fmt.Sprintf("%v", expectedKafkaDialerTimeout))
 		os.Setenv("KAFKA_MAX_BYTES", strconv.Itoa(expectedKafkaMaxBytes))
+		os.Setenv("KAFKA_CONSUMER_GROUP", expectedKafkaConsumerGroup)
 
 		cfg, err := LoadConfig()
 
@@ -68,6 +70,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.DatabaseTopic, expectedKafkaDbTopic)
 		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedKafkaDialerTimeout)
 		assert.Equal(t, cfg.Kafka.MaxBytes, expectedKafkaMaxBytes)
+		assert.Equal(t, cfg.Kafka.ConsumerGroup, expectedKafkaConsumerGroup)
 
 	})
 	t.Run("success fetch kafka config without username and password", func(t *testing.T) {

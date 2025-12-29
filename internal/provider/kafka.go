@@ -142,11 +142,11 @@ func NewKafkaEventConsumer(ctx context.Context, cfg *config.Config) (EventConsum
 
 	brokerAddr := fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)
 	kafkaReader := kafka.NewReader(kafka.ReaderConfig{
-		Brokers:   []string{brokerAddr},
-		Topic:     cfg.Kafka.DatabaseTopic,
-		Partition: 0,
-		MaxBytes:  cfg.Kafka.MaxBytes,
-		Dialer:    dialer,
+		Brokers:  []string{brokerAddr},
+		Topic:    cfg.Kafka.DatabaseTopic,
+		MaxBytes: cfg.Kafka.MaxBytes,
+		Dialer:   dialer,
+		GroupID:  cfg.Kafka.ConsumerGroup,
 	})
 	log.Printf("Kafka event consumer initialized successfully for topic: %s", cfg.Kafka.DatabaseTopic)
 

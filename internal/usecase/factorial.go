@@ -105,7 +105,7 @@ func (service *factorialService) StoreFactorialResult(ctx context.Context, msg [
 }
 
 func (service *factorialService) Consume(ctx context.Context, topic string, ch chan []byte) error {
-	log.Printf("starting to consume messages from topic: %s", topic)
+	log.Printf("usecase: starting to consume messages from topic: %s", topic)
 	err := service.eventConsumer.Consume(ctx, topic, ch)
 	if err != nil {
 		log.Printf("failed to consume messages from topic '%s': %v", topic, err)
