@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"mother-service/config"
+	"time"
 
 	"github.com/segmentio/kafka-go"
 	"github.com/segmentio/kafka-go/sasl/plain"
@@ -56,6 +57,15 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 	kafkaWriter := &kafka.Writer{
 		Addr:     kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
 		Balancer: &kafka.Hash{},
+
+		//TODO: read them from config
+		// 🔥 CRITICAL PERFORMANCE SETTINGS
+		//RequiredAcks: kafka.RequireOne, // or RequireNone if acceptable
+		BatchTimeout: 5 * time.Millisecond,
+		BatchSize:    1000,
+		BatchBytes:   1e6, // 1MB
+
+		//Async: true, // 🔥 THIS is huge
 	}
 
 	if transport != nil {
