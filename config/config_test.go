@@ -50,6 +50,9 @@ func TestLoadConfig(t *testing.T) {
 		expectedKafkaDialerTimeout := 15 * time.Second
 		expectedKafkaMaxBytes := 20 * 1024 * 1024 // 20MB
 		expectedKafkaConsumerGroup := "factorial-consumer-group"
+		expectedKafkaBatchTimeout := 10 * time.Millisecond
+		expectedKafkaBatchSize := 2000
+		expectedKafkaBatchBytes := 2000000 // 2MB
 
 		os.Setenv("KAFKA_HOST", expectedKafkaHost)
 		os.Setenv("KAFKA_PORT", strconv.Itoa(expectedKafkaPort))
@@ -59,6 +62,9 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("KAFKA_DIALER_TIMEOUT", fmt.Sprintf("%v", expectedKafkaDialerTimeout))
 		os.Setenv("KAFKA_MAX_BYTES", strconv.Itoa(expectedKafkaMaxBytes))
 		os.Setenv("KAFKA_CONSUMER_GROUP", expectedKafkaConsumerGroup)
+		os.Setenv("KAFKA_BATCH_TIMEOUT", fmt.Sprintf("%v", expectedKafkaBatchTimeout))
+		os.Setenv("KAFKA_BATCH_SIZE", strconv.Itoa(expectedKafkaBatchSize))
+		os.Setenv("KAFKA_BATCH_BYTES", strconv.Itoa(expectedKafkaBatchBytes))
 
 		cfg, err := LoadConfig()
 
@@ -71,6 +77,9 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedKafkaDialerTimeout)
 		assert.Equal(t, cfg.Kafka.MaxBytes, expectedKafkaMaxBytes)
 		assert.Equal(t, cfg.Kafka.ConsumerGroup, expectedKafkaConsumerGroup)
+		assert.Equal(t, cfg.Kafka.BatchTimeout, expectedKafkaBatchTimeout)
+		assert.Equal(t, cfg.Kafka.BatchSize, expectedKafkaBatchSize)
+		assert.Equal(t, cfg.Kafka.BatchBytes, expectedKafkaBatchBytes)
 
 	})
 	t.Run("success fetch kafka config without username and password", func(t *testing.T) {
@@ -142,10 +151,16 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultShutdownTimeout := 30 * time.Second
 		expectedDefaultKafkaDialerTimeout := 10 * time.Second
 		expectedDefaultKafkaMaxBytes := 10485760 // 10MB
+		expectedDefaultKafkaBatchTimeout := 5 * time.Millisecond
+		expectedDefaultKafkaBatchSize := 1000
+		expectedDefaultKafkaBatchBytes := 1000000 // 1MB
 
 		// Unset Kafka environment variables to test defaults
 		os.Unsetenv("KAFKA_DIALER_TIMEOUT")
 		os.Unsetenv("KAFKA_MAX_BYTES")
+		os.Unsetenv("KAFKA_BATCH_TIMEOUT")
+		os.Unsetenv("KAFKA_BATCH_SIZE")
+		os.Unsetenv("KAFKA_BATCH_BYTES")
 		// Unset shutdown timeout to test default
 		os.Unsetenv("HTTP_SHUTDOWN_TIMEOUT")
 
@@ -161,6 +176,9 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.ShutdownTimeout, expectedDefaultShutdownTimeout)
 		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedDefaultKafkaDialerTimeout)
 		assert.Equal(t, cfg.Kafka.MaxBytes, expectedDefaultKafkaMaxBytes)
+		assert.Equal(t, cfg.Kafka.BatchTimeout, expectedDefaultKafkaBatchTimeout)
+		assert.Equal(t, cfg.Kafka.BatchSize, expectedDefaultKafkaBatchSize)
+		assert.Equal(t, cfg.Kafka.BatchBytes, expectedDefaultKafkaBatchBytes)
 	})
 
 	t.Run("error - invalid environment variable value", func(t *testing.T) {
