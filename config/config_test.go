@@ -21,6 +21,10 @@ func TestLoadConfig(t *testing.T) {
 		expectedRateLimitMaxRequest := int(50_000)
 		expectedRateLimitExpirationDuration := time.Minute
 		expectedShutdownTimeout := 30 * time.Second
+		expectedErrorInjectionRate := float64(20)
+		expectedDelayInjectionRate := float64(20)
+		expectedDelayInjectionDurationMin := time.Millisecond * 50
+		expectedDelayInjectionDurationMax := time.Millisecond * 500
 
 		os.Setenv("HTTP_PORT", strconv.Itoa(expectedPort))
 		os.Setenv("HTTP_POST_BODY_LIMIT", strconv.Itoa(expectedPostBodyLimit))
@@ -29,6 +33,10 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("HTTP_RATE_LIMIT_MAX_REQUEST", strconv.Itoa(expectedRateLimitMaxRequest))
 		os.Setenv("HTTP_RATE_LIMIT_EXPIRATION_DURATION", fmt.Sprintf("%v", expectedRateLimitExpirationDuration))
 		os.Setenv("HTTP_SHUTDOWN_TIMEOUT", fmt.Sprintf("%v", expectedShutdownTimeout))
+		os.Setenv("HTTP_ERROR_INJECTION_RATE", fmt.Sprintf("%.1f", expectedErrorInjectionRate))
+		os.Setenv("HTTP_DELAY_INJECTION_RATE", fmt.Sprintf("%.1f", expectedDelayInjectionRate))
+		os.Setenv("HTTP_DELAY_INJECTION_DURATION_MIN", fmt.Sprintf("%v", expectedDelayInjectionDurationMin))
+		os.Setenv("HTTP_DELAY_INJECTION_DURATION_MAX", fmt.Sprintf("%v", expectedDelayInjectionDurationMax))
 
 		cfg, err := LoadConfig()
 
@@ -40,7 +48,12 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.RateLimitMaxRequest, expectedRateLimitMaxRequest)
 		assert.Equal(t, cfg.Server.RateLimitExpirationDuration, expectedRateLimitExpirationDuration)
 		assert.Equal(t, cfg.Server.ShutdownTimeout, expectedShutdownTimeout)
+		assert.Equal(t, cfg.Server.ErrorInjectionRate, expectedErrorInjectionRate)
+		assert.Equal(t, cfg.Server.DelayInjectionRate, expectedDelayInjectionRate)
+		assert.Equal(t, cfg.Server.DelayInjectionDurationMin, expectedDelayInjectionDurationMin)
+		assert.Equal(t, cfg.Server.DelayInjectionDurationMax, expectedDelayInjectionDurationMax)
 	})
+
 	t.Run("success fetch kafka config", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
 		expectedKafkaPort := 9092
@@ -82,6 +95,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.BatchBytes, expectedKafkaBatchBytes)
 
 	})
+
 	t.Run("success fetch kafka config without username and password", func(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
 		expectedKafkaPort := 9092
@@ -104,6 +118,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.DatabaseTopic, expectedKafkaDbTopic)
 
 	})
+
 	t.Run("success fetch postgres config", func(t *testing.T) {
 		expectedPostgresHost := "127.0.0.1"
 		expectedPostgresPort := 5432
@@ -154,6 +169,10 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultKafkaBatchTimeout := 5 * time.Millisecond
 		expectedDefaultKafkaBatchSize := 1000
 		expectedDefaultKafkaBatchBytes := 1000000 // 1MB
+		expectedDefaultErrorInjectionRate := 0.0
+		expectedDefaultDelayInjectionRate := 0.0
+		expectedDefaultDelayInjectionDurationMin := 0 * time.Millisecond
+		expectedDefaultDelayInjectionDurationMax := 0 * time.Millisecond
 
 		// Unset Kafka environment variables to test defaults
 		os.Unsetenv("KAFKA_DIALER_TIMEOUT")
@@ -163,6 +182,11 @@ func TestLoadConfig(t *testing.T) {
 		os.Unsetenv("KAFKA_BATCH_BYTES")
 		// Unset shutdown timeout to test default
 		os.Unsetenv("HTTP_SHUTDOWN_TIMEOUT")
+		// Unset error and delay injection variables to test defaults
+		os.Unsetenv("HTTP_ERROR_INJECTION_RATE")
+		os.Unsetenv("HTTP_DELAY_INJECTION_RATE")
+		os.Unsetenv("HTTP_DELAY_INJECTION_DURATION_MIN")
+		os.Unsetenv("HTTP_DELAY_INJECTION_DURATION_MAX")
 
 		cfg, err := LoadConfig()
 
@@ -179,6 +203,10 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.BatchTimeout, expectedDefaultKafkaBatchTimeout)
 		assert.Equal(t, cfg.Kafka.BatchSize, expectedDefaultKafkaBatchSize)
 		assert.Equal(t, cfg.Kafka.BatchBytes, expectedDefaultKafkaBatchBytes)
+		assert.Equal(t, cfg.Server.ErrorInjectionRate, expectedDefaultErrorInjectionRate)
+		assert.Equal(t, cfg.Server.DelayInjectionRate, expectedDefaultDelayInjectionRate)
+		assert.Equal(t, cfg.Server.DelayInjectionDurationMin, expectedDefaultDelayInjectionDurationMin)
+		assert.Equal(t, cfg.Server.DelayInjectionDurationMax, expectedDefaultDelayInjectionDurationMax)
 	})
 
 	t.Run("error - invalid environment variable value", func(t *testing.T) {

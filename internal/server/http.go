@@ -57,7 +57,7 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 
 	repository := postgres.NewFactorialRepository(db)
 
-	factorialService := usecase.NewFactorialService(repository, eventProducer, nil)
+	factorialService := usecase.NewFactorialService(repository, eventProducer, nil, cfg)
 	h := handler.NewFactorialHandler(factorialService, cfg)
 
 	apiV1 := app.Group("/api/v1")
