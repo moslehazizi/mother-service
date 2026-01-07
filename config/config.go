@@ -22,10 +22,10 @@ type Server struct {
 	RateLimitMaxRequest         int           `envconfig:"HTTP_RATE_LIMIT_MAX_REQUEST" default:"50000"`
 	RateLimitExpirationDuration time.Duration `envconfig:"HTTP_RATE_LIMIT_EXPIRATION_DURATION" default:"1m"`
 	ShutdownTimeout             time.Duration `envconfig:"HTTP_SHUTDOWN_TIMEOUT" default:"30s"`
-	ErrorInjectionRate          float64       `envconfig:"HTTP_ERROR_INJECTION_RATE" default:"10.0"`
-	DelayInjectionRate          float64       `envconfig:"HTTP_DELAY_INJECTION_RATE" default:"20.0"`
-	DelayInjectionDurationMin   time.Duration `envconfig:"HTTP_DELAY_INJECTION_DURATION_MIN" default:"50ms"`
-	DelayInjectionDurationMax   time.Duration `envconfig:"HTTP_DELAY_INJECTION_DURATION_MAX" default:"500ms"`
+	ErrorInjectionRate          float64       `envconfig:"HTTP_ERROR_INJECTION_RATE" default:"0.0"`
+	DelayInjectionRate          float64       `envconfig:"HTTP_DELAY_INJECTION_RATE" default:"0.0"`
+	DelayInjectionDurationMin   time.Duration `envconfig:"HTTP_DELAY_INJECTION_DURATION_MIN" default:"0ms"`
+	DelayInjectionDurationMax   time.Duration `envconfig:"HTTP_DELAY_INJECTION_DURATION_MAX" default:"0ms"`
 }
 
 type Kafka struct {

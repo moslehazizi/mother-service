@@ -169,10 +169,10 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultKafkaBatchTimeout := 5 * time.Millisecond
 		expectedDefaultKafkaBatchSize := 1000
 		expectedDefaultKafkaBatchBytes := 1000000 // 1MB
-		expectedDefaultErrorInjectionRate := float64(10.0)
-		expectedDefaultDelayInjectionRate := float64(20.0)
-		expectedDefaultDelayInjectionDurationMin := 50 * time.Millisecond
-		expectedDefaultDelayInjectionDurationMax := 500 * time.Millisecond
+		expectedDefaultErrorInjectionRate := 0.0
+		expectedDefaultDelayInjectionRate := 0.0
+		expectedDefaultDelayInjectionDurationMin := 0 * time.Millisecond
+		expectedDefaultDelayInjectionDurationMax := 0 * time.Millisecond
 
 		// Unset Kafka environment variables to test defaults
 		os.Unsetenv("KAFKA_DIALER_TIMEOUT")
