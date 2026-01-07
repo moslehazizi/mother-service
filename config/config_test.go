@@ -21,8 +21,8 @@ func TestLoadConfig(t *testing.T) {
 		expectedRateLimitMaxRequest := int(50_000)
 		expectedRateLimitExpirationDuration := time.Minute
 		expectedShutdownTimeout := 30 * time.Second
-		expectedErrorInjectionRate := 20
-		expectedDelayInjectionRate := 20
+		expectedErrorInjectionRate := float64(20)
+		expectedDelayInjectionRate := float64(20)
 		expectedDelayInjectionDurationMin := time.Millisecond * 50
 		expectedDelayInjectionDurationMax := time.Millisecond * 500
 
@@ -33,8 +33,8 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("HTTP_RATE_LIMIT_MAX_REQUEST", strconv.Itoa(expectedRateLimitMaxRequest))
 		os.Setenv("HTTP_RATE_LIMIT_EXPIRATION_DURATION", fmt.Sprintf("%v", expectedRateLimitExpirationDuration))
 		os.Setenv("HTTP_SHUTDOWN_TIMEOUT", fmt.Sprintf("%v", expectedShutdownTimeout))
-		os.Setenv("HTTP_ERROR_INJECTION_RATE", fmt.Sprintf("%v", expectedErrorInjectionRate))
-		os.Setenv("HTTP_DELAY_INJECTION_RATE", fmt.Sprintf("%v", expectedDelayInjectionRate))
+		os.Setenv("HTTP_ERROR_INJECTION_RATE", fmt.Sprintf("%.1f", expectedErrorInjectionRate))
+		os.Setenv("HTTP_DELAY_INJECTION_RATE", fmt.Sprintf("%.1f", expectedDelayInjectionRate))
 		os.Setenv("HTTP_DELAY_INJECTION_DURATION_MIN", fmt.Sprintf("%v", expectedDelayInjectionDurationMin))
 		os.Setenv("HTTP_DELAY_INJECTION_DURATION_MAX", fmt.Sprintf("%v", expectedDelayInjectionDurationMax))
 

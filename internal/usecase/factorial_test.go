@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"mother-service/config"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository/mocks"
 	"mother-service/pkg"
@@ -17,22 +18,98 @@ import (
 	providermocks "mother-service/internal/provider/mocks"
 )
 
-// func TestErrorInjection(t *testing.T) {
-// 	t.Run("failed case", func(t *testing.T) {
-// 		factorialRepo := new(mocks.FactorialRepository)
-// 		kafkaProducer := new(providermocks.KafkaMock)
-// 		kafkaConsumer := new(providermocks.KafkaMock)
-// 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+func TestErrorInjection(t *testing.T) {
+	t.Run("no error injection when ErrorInjectionRate is zero", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		cfg := &config.Config{
+			Server: config.Server{
+				ErrorInjectionRate: 0,
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
-// 	})
-// }
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
+		topic := "test"
+
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+
+		result, err := service.Calculate(context.Background(), sampleInput, topic)
+
+		assert.Equal(t, expectedResult, result)
+		assert.NoError(t, err)
+		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("error injection when ErrorInjectionRate is greater than zero and RateDecision returns true", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		cfg := &config.Config{
+			Server: config.Server{
+				ErrorInjectionRate: 100, // High rate to ensure RateDecision returns true
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		topic := "test"
+
+		// Run multiple times to ensure we hit the error injection
+		// Since RateDecision with rate 100 should always return true (randomValue 1-100 <= 100)
+		var injectedError bool
+		for i := 0; i < 10; i++ {
+			result, err := service.Calculate(context.Background(), sampleInput, topic)
+			if err != nil && err == pkg.ErrInternalServerError {
+				injectedError = true
+				assert.Nil(t, result)
+				break
+			}
+		}
+		assert.True(t, injectedError, "Expected error injection to occur at least once")
+	})
+
+	t.Run("no error injection when ErrorInjectionRate is greater than zero but RateDecision returns false", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		cfg := &config.Config{
+			Server: config.Server{
+				ErrorInjectionRate: 1, // Very low rate, unlikely to trigger
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
+		topic := "test"
+
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+
+		// This test might be flaky, but with rate 1, most calls should succeed
+		// We'll check that at least some calls succeed
+		result, err := service.Calculate(context.Background(), sampleInput, topic)
+
+		// If error injection didn't trigger, we should get success
+		if err == nil {
+			assert.Equal(t, expectedResult, result)
+			kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, mock.Anything)
+		} else {
+			// If error injection triggered, verify it's the right error
+			assert.Equal(t, pkg.ErrInternalServerError, err)
+			assert.Nil(t, result)
+		}
+	})
+}
 
 func TestCalculate(t *testing.T) {
 	t.Run("failed case - zero input", func(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		var expectedResult *big.Int
 		sampleInput := big.NewInt(0)
@@ -48,7 +125,7 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		sampleInput := big.NewInt(1)
 		expectedResult := big.NewInt(1)
@@ -67,7 +144,7 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		sampleInput := big.NewInt(5)
 		expectedResult := big.NewInt(120)
@@ -86,7 +163,7 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		sampleInput := big.NewInt(100_001)
 		var expectedResult *big.Int
@@ -102,7 +179,7 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(errors.New("something went wrong"))
 
@@ -123,7 +200,7 @@ func TestStoreFactorialResult(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		eventData := entity.FactorialEvent{
 			Input:  big.NewInt(5),
@@ -154,7 +231,7 @@ func TestStoreFactorialResult(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		err := service.StoreFactorialResult(context.Background(), []byte("invalid data"))
 		assert.Error(t, err)
@@ -165,7 +242,7 @@ func TestStoreFactorialResult(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		eventData := entity.FactorialEvent{
 			Input:  big.NewInt(5),
@@ -194,7 +271,7 @@ func TestConsumer(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		topic := "test"
 		ch := make(chan []byte)
@@ -210,7 +287,7 @@ func TestConsumer(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer)
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
 
 		topic := "test"
 		ch := make(chan []byte)

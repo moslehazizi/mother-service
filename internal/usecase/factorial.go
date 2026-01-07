@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"math/big"
+	"mother-service/config"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/provider"
 	"mother-service/internal/repository"
@@ -22,12 +23,14 @@ type factorialService struct {
 	factorialRepo repository.FactorialRepository
 	eventProducer provider.EventProducer
 	eventConsumer provider.EventConsumer
+	config        *config.Config
 }
 
 func NewFactorialService(
 	factorialRepo repository.FactorialRepository,
 	eventProducer provider.EventProducer,
 	eventConsumer provider.EventConsumer,
+	cfg *config.Config,
 ) FactorialService {
 	log.Println("initializing factorial service")
 
@@ -35,11 +38,20 @@ func NewFactorialService(
 		factorialRepo: factorialRepo,
 		eventProducer: eventProducer,
 		eventConsumer: eventConsumer,
+		config:        cfg,
 	}
 }
 
 func (service *factorialService) Calculate(ctx context.Context, number *big.Int, topic string) (*big.Int, error) {
 	log.Printf("calculating factorial for input: %s", number.String())
+
+	// Error injection: check if error injection rate is configured
+	if service.config != nil && service.config.Server.ErrorInjectionRate > 0 {
+		if pkg.RateDecision(service.config.Server.ErrorInjectionRate) {
+			log.Printf("error injection triggered for input: %s", number.String())
+			return nil, pkg.ErrInternalServerError
+		}
+	}
 
 	// Calculate factorial
 	output, err := pkg.FactorialCalculatorWithBigInt(number)

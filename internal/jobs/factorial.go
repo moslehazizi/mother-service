@@ -32,7 +32,7 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 		}
 	}()
 
-	factorialService := usecase.NewFactorialService(repository, nil, eventConsumer)
+	factorialService := usecase.NewFactorialService(repository, nil, eventConsumer, cfg)
 
 	calculationConsumerJob := &CalculationConsumerJob{factorialService}
 	factorialCha := make(chan []byte)
