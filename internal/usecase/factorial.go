@@ -15,7 +15,7 @@ import (
 )
 
 type FactorialService interface {
-	Calculate(ctx context.Context, number *big.Int, topic string) (*big.Int, error)
+	Calculate(ctx context.Context, number *big.Int) (*big.Int, error)
 	StoreFactorialResult(ctx context.Context, msg []byte) error
 	Consume(ctx context.Context, topic string, ch chan []byte) error
 }
@@ -43,7 +43,7 @@ func NewFactorialService(
 	}
 }
 
-func (service *factorialService) Calculate(ctx context.Context, number *big.Int, topic string) (*big.Int, error) {
+func (service *factorialService) Calculate(ctx context.Context, number *big.Int) (*big.Int, error) {
 	log.Printf("calculating factorial for input: %s", number.String())
 
 	// Delay injection: check if delay injection rate is configured
@@ -92,6 +92,7 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int,
 		Output: output,
 	}
 
+	topic := service.config.Kafka.DatabaseTopic
 	log.Printf("marshaling factorial event for topic: %s", topic)
 	bts, err := json.Marshal(event)
 	if err != nil {
