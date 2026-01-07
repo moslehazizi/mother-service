@@ -44,6 +44,7 @@ func NewFactorialService(
 }
 
 func (service *factorialService) Calculate(ctx context.Context, number *big.Int, topic string) (*big.Int, error) {
+	startTime := time.Now()
 	log.Printf("calculating factorial for input: %s", number.String())
 
 	// Delay injection: check if delay injection rate is configured
@@ -108,6 +109,34 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int,
 		return nil, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
 	}
 	log.Printf("successfully calculated and sent factorial event for input: %s", number.String())
+
+	// Send live feed event if live feed topic is configured
+	if service.config != nil && service.config.Kafka.LiveFeedTopic != "" {
+		transactionDuration := time.Since(startTime).Milliseconds()
+		liveFeedEvent := &entity.LiveFeedEvent{
+			StartTransactionTime: startTime.UnixMilli(),
+			Input:                number,
+			Output:               output,
+			TransactionDuration:  transactionDuration,
+		}
+
+		log.Printf("marshaling live feed event for topic: %s", service.config.Kafka.LiveFeedTopic)
+		liveFeedBts, err := json.Marshal(liveFeedEvent)
+		if err != nil {
+			log.Printf("failed to marshal live feed event for input '%s': %v", number.String(), err)
+
+			return nil, fmt.Errorf("failed to marshal live feed event data: %w", err)
+		}
+
+		log.Printf("sending live feed event to topic: %s", service.config.Kafka.LiveFeedTopic)
+		err = service.eventProducer.SendEvent(ctx, liveFeedBts, service.config.Kafka.LiveFeedTopic)
+		if err != nil {
+			log.Printf("failed to send live feed event to topic '%s' for input '%s': %v", service.config.Kafka.LiveFeedTopic, number.String(), err)
+
+			return nil, fmt.Errorf("failed to send live feed event: %w", err)
+		}
+		log.Printf("successfully sent live feed event for input: %s", number.String())
+	}
 
 	return output, nil
 }

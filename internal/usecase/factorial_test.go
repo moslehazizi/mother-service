@@ -425,3 +425,123 @@ func TestConsumer(t *testing.T) {
 		kafkaConsumer.AssertCalled(t, "Consume", mock.Anything, topic, ch)
 	})
 }
+
+func TestCalculateLiveFeedEvent(t *testing.T) {
+	t.Run("success - sends live feed event to live feed topic", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		cfg := &config.Config{
+			Kafka: config.Kafka{
+				DatabaseTopic: "mother-db",
+				LiveFeedTopic: "mother-live-feed",
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
+		databaseTopic := cfg.Kafka.DatabaseTopic
+		liveFeedTopic := cfg.Kafka.LiveFeedTopic
+
+		// Mock database event
+		kafkaProducer.On("SendEvent", mock.Anything, mock.MatchedBy(func(payload []byte) bool {
+			var event entity.FactorialEvent
+			json.Unmarshal(payload, &event)
+			return event.Input.Cmp(sampleInput) == 0 && event.Output.Cmp(expectedResult) == 0
+		}), databaseTopic).Return(nil)
+
+		// Mock live feed event
+		kafkaProducer.On("SendEvent", mock.Anything, mock.MatchedBy(func(payload []byte) bool {
+			var event entity.LiveFeedEvent
+			err := json.Unmarshal(payload, &event)
+			if err != nil {
+				return false
+			}
+			return event.Input.Cmp(sampleInput) == 0 &&
+				event.Output.Cmp(expectedResult) == 0 &&
+				event.StartTransactionTime > 0 &&
+				event.TransactionDuration >= 0
+		}), liveFeedTopic).Return(nil)
+
+		result, err := service.Calculate(context.Background(), sampleInput, databaseTopic)
+
+		assert.Equal(t, expectedResult, result)
+		assert.NoError(t, err)
+		// Verify both events were sent
+		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, databaseTopic)
+		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, liveFeedTopic)
+	})
+
+	t.Run("success - transaction duration is calculated correctly", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		cfg := &config.Config{
+			Kafka: config.Kafka{
+				DatabaseTopic: "mother-db",
+				LiveFeedTopic: "mother-live-feed",
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
+		databaseTopic := cfg.Kafka.DatabaseTopic
+		liveFeedTopic := cfg.Kafka.LiveFeedTopic
+
+		var liveFeedPayload []byte
+
+		// Mock database event
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, databaseTopic).Return(nil)
+
+		// Capture live feed event payload
+		kafkaProducer.On("SendEvent", mock.Anything, mock.MatchedBy(func(payload []byte) bool {
+			liveFeedPayload = payload
+			return true
+		}), liveFeedTopic).Return(nil)
+
+		start := time.Now()
+		result, err := service.Calculate(context.Background(), sampleInput, databaseTopic)
+		duration := time.Since(start)
+
+		assert.Equal(t, expectedResult, result)
+		assert.NoError(t, err)
+
+		// Verify transaction duration is approximately correct (within 100ms tolerance)
+		var liveFeedEvent entity.LiveFeedEvent
+		err = json.Unmarshal(liveFeedPayload, &liveFeedEvent)
+		assert.NoError(t, err)
+		expectedDurationMs := duration.Milliseconds()
+		assert.InDelta(t, expectedDurationMs, liveFeedEvent.TransactionDuration, 100, "Transaction duration should be approximately correct")
+	})
+
+	t.Run("error - live feed event send fails", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		cfg := &config.Config{
+			Kafka: config.Kafka{
+				DatabaseTopic: "mother-db",
+				LiveFeedTopic: "mother-live-feed",
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		databaseTopic := cfg.Kafka.DatabaseTopic
+		liveFeedTopic := cfg.Kafka.LiveFeedTopic
+
+		// Mock database event success
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, databaseTopic).Return(nil)
+
+		// Mock live feed event failure
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, liveFeedTopic).Return(errors.New("failed to send live feed event"))
+
+		result, err := service.Calculate(context.Background(), sampleInput, databaseTopic)
+
+		assert.Nil(t, result)
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "failed to send live feed event")
+	})
+}
