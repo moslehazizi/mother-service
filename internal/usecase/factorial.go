@@ -11,6 +11,7 @@ import (
 	"mother-service/internal/provider"
 	"mother-service/internal/repository"
 	"mother-service/pkg"
+	"time"
 )
 
 type FactorialService interface {
@@ -45,10 +46,32 @@ func NewFactorialService(
 func (service *factorialService) Calculate(ctx context.Context, number *big.Int, topic string) (*big.Int, error) {
 	log.Printf("calculating factorial for input: %s", number.String())
 
+	// Delay injection: check if delay injection rate is configured
+	if service.config != nil && service.config.Server.DelayInjectionRate > 0 {
+		if pkg.RateDecision(service.config.Server.DelayInjectionRate) {
+			minDelay := service.config.Server.DelayInjectionDurationMin
+			maxDelay := service.config.Server.DelayInjectionDurationMax
+
+			// If both are zero, ignore delay injection
+			if minDelay == 0 && maxDelay == 0 {
+				log.Printf("delay injection triggered but both min and max are zero, skipping delay for input: %s", number.String())
+			} else {
+				// If min != max, sleep for a random duration between min and max
+				minMs := minDelay.Milliseconds()
+				maxMs := maxDelay.Milliseconds()
+				randomMs := pkg.RandomNumberBetween(minMs, maxMs)
+				delay := time.Duration(randomMs) * time.Millisecond
+				log.Printf("delay injection triggered for input: %s, sleeping for %v (random between %v and %v)", number.String(), delay, minDelay, maxDelay)
+				time.Sleep(delay)
+			}
+		}
+	}
+
 	// Error injection: check if error injection rate is configured
 	if service.config != nil && service.config.Server.ErrorInjectionRate > 0 {
 		if pkg.RateDecision(service.config.Server.ErrorInjectionRate) {
 			log.Printf("error injection triggered for input: %s", number.String())
+
 			return nil, pkg.ErrInternalServerError
 		}
 	}

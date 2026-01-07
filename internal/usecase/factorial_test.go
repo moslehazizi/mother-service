@@ -11,6 +11,7 @@ import (
 	"mother-service/internal/repository/mocks"
 	"mother-service/pkg"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -101,6 +102,131 @@ func TestErrorInjection(t *testing.T) {
 			assert.Equal(t, pkg.ErrInternalServerError, err)
 			assert.Nil(t, result)
 		}
+	})
+}
+
+func TestDelayInjection(t *testing.T) {
+	t.Run("no delay injection when DelayInjectionRate is zero", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		cfg := &config.Config{
+			Server: config.Server{
+				DelayInjectionRate: 0,
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
+		topic := "test"
+
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+
+		start := time.Now()
+		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		duration := time.Since(start)
+
+		assert.Equal(t, expectedResult, result)
+		assert.NoError(t, err)
+		// Should complete quickly without delay
+		assert.Less(t, duration, 50*time.Millisecond, "Should not have delay injection")
+		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("no delay injection when both min and max are zero", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		cfg := &config.Config{
+			Server: config.Server{
+				DelayInjectionRate:        100, // High rate to ensure RateDecision returns true
+				DelayInjectionDurationMin: 0,
+				DelayInjectionDurationMax: 0,
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
+		topic := "test"
+
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+
+		start := time.Now()
+		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		duration := time.Since(start)
+
+		assert.Equal(t, expectedResult, result)
+		assert.NoError(t, err)
+		// Should complete quickly without delay when both are zero
+		assert.Less(t, duration, 50*time.Millisecond, "Should not have delay injection when both min and max are zero")
+		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("delay injection when min equals max", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		expectedDelay := 100 * time.Millisecond
+		cfg := &config.Config{
+			Server: config.Server{
+				DelayInjectionRate:        100, // High rate to ensure RateDecision returns true
+				DelayInjectionDurationMin: expectedDelay,
+				DelayInjectionDurationMax: expectedDelay,
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
+		topic := "test"
+
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+
+		start := time.Now()
+		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		duration := time.Since(start)
+
+		assert.Equal(t, expectedResult, result)
+		assert.NoError(t, err)
+		// Should have delay approximately equal to expectedDelay (with some tolerance)
+		assert.GreaterOrEqual(t, duration, expectedDelay-10*time.Millisecond, "Should have delay injection")
+		assert.Less(t, duration, expectedDelay+50*time.Millisecond, "Delay should be approximately equal to min=max")
+		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, mock.Anything)
+	})
+
+	t.Run("delay injection when min does not equal max", func(t *testing.T) {
+		factorialRepo := new(mocks.FactorialRepository)
+		kafkaProducer := new(providermocks.KafkaMock)
+		kafkaConsumer := new(providermocks.KafkaMock)
+		minDelay := 100 * time.Millisecond
+		maxDelay := 200 * time.Millisecond
+		cfg := &config.Config{
+			Server: config.Server{
+				DelayInjectionRate:        100, // High rate to ensure RateDecision returns true
+				DelayInjectionDurationMin: minDelay,
+				DelayInjectionDurationMax: maxDelay,
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
+
+		sampleInput := big.NewInt(5)
+		expectedResult := big.NewInt(120)
+		topic := "test"
+
+		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
+
+		start := time.Now()
+		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		duration := time.Since(start)
+
+		assert.Equal(t, expectedResult, result)
+		assert.NoError(t, err)
+		// Should have delay between min and max
+		assert.GreaterOrEqual(t, duration, minDelay-10*time.Millisecond, "Should have delay at least min")
+		assert.LessOrEqual(t, duration, maxDelay+50*time.Millisecond, "Should have delay at most max")
+		kafkaProducer.AssertCalled(t, "SendEvent", mock.Anything, mock.Anything, mock.Anything)
 	})
 }
 

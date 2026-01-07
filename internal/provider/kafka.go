@@ -54,10 +54,17 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 	}
 
 	kafkaWriter := &kafka.Writer{
-		Addr:      kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
-		Balancer:  &kafka.Hash{},
-		Transport: transport,
+		Addr:         kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
+		Balancer:     &kafka.Hash{},
+		BatchTimeout: cfg.Kafka.BatchTimeout,
+		BatchSize:    cfg.Kafka.BatchSize,
+		BatchBytes:   int64(cfg.Kafka.BatchBytes),
 	}
+
+	if transport != nil {
+		kafkaWriter.Transport = transport
+	}
+
 	log.Println("Kafka event producer initialized successfully")
 
 	return &kafkaEventProducer{
@@ -141,13 +148,16 @@ func NewKafkaEventConsumer(ctx context.Context, cfg *config.Config) (EventConsum
 	}
 
 	brokerAddr := fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)
-	kafkaReader := kafka.NewReader(kafka.ReaderConfig{
+	readerCfg := kafka.ReaderConfig{
 		Brokers:  []string{brokerAddr},
 		Topic:    cfg.Kafka.DatabaseTopic,
 		MaxBytes: cfg.Kafka.MaxBytes,
-		Dialer:   dialer,
 		GroupID:  cfg.Kafka.ConsumerGroup,
-	})
+	}
+	if dialer != nil {
+		readerCfg.Dialer = dialer
+	}
+	kafkaReader := kafka.NewReader(readerCfg)
 	log.Printf("Kafka event consumer initialized successfully for topic: %s", cfg.Kafka.DatabaseTopic)
 
 	return &kafkaConsumer{
