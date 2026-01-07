@@ -28,16 +28,18 @@ func TestErrorInjection(t *testing.T) {
 			Server: config.Server{
 				ErrorInjectionRate: 0,
 			},
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
 		}
 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(5)
 		expectedResult := big.NewInt(120)
-		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -52,17 +54,19 @@ func TestErrorInjection(t *testing.T) {
 			Server: config.Server{
 				ErrorInjectionRate: 100, // High rate to ensure RateDecision returns true
 			},
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
 		}
 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(5)
-		topic := "test"
 
 		// Run multiple times to ensure we hit the error injection
 		// Since RateDecision with rate 100 should always return true (randomValue 1-100 <= 100)
 		var injectedError bool
 		for i := 0; i < 10; i++ {
-			result, err := service.Calculate(context.Background(), sampleInput, topic)
+			result, err := service.Calculate(context.Background(), sampleInput)
 			if err != nil && err == pkg.ErrInternalServerError {
 				injectedError = true
 				assert.Nil(t, result)
@@ -80,18 +84,20 @@ func TestErrorInjection(t *testing.T) {
 			Server: config.Server{
 				ErrorInjectionRate: 1, // Very low rate, unlikely to trigger
 			},
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
 		}
 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(5)
 		expectedResult := big.NewInt(120)
-		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
 		// This test might be flaky, but with rate 1, most calls should succeed
 		// We'll check that at least some calls succeed
-		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 
 		// If error injection didn't trigger, we should get success
 		if err == nil {
@@ -114,17 +120,19 @@ func TestDelayInjection(t *testing.T) {
 			Server: config.Server{
 				DelayInjectionRate: 0,
 			},
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
 		}
 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(5)
 		expectedResult := big.NewInt(120)
-		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
 		start := time.Now()
-		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 		duration := time.Since(start)
 
 		assert.Equal(t, expectedResult, result)
@@ -144,17 +152,19 @@ func TestDelayInjection(t *testing.T) {
 				DelayInjectionDurationMin: 0,
 				DelayInjectionDurationMax: 0,
 			},
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
 		}
 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(5)
 		expectedResult := big.NewInt(120)
-		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
 		start := time.Now()
-		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 		duration := time.Since(start)
 
 		assert.Equal(t, expectedResult, result)
@@ -175,17 +185,19 @@ func TestDelayInjection(t *testing.T) {
 				DelayInjectionDurationMin: expectedDelay,
 				DelayInjectionDurationMax: expectedDelay,
 			},
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
 		}
 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(5)
 		expectedResult := big.NewInt(120)
-		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
 		start := time.Now()
-		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 		duration := time.Since(start)
 
 		assert.Equal(t, expectedResult, result)
@@ -208,17 +220,19 @@ func TestDelayInjection(t *testing.T) {
 				DelayInjectionDurationMin: minDelay,
 				DelayInjectionDurationMax: maxDelay,
 			},
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
 		}
 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(5)
 		expectedResult := big.NewInt(120)
-		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
 		start := time.Now()
-		result, err := service.Calculate(context.Background(), sampleInput, topic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 		duration := time.Since(start)
 
 		assert.Equal(t, expectedResult, result)
@@ -235,13 +249,17 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
+		cfg := &config.Config{
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		var expectedResult *big.Int
 		sampleInput := big.NewInt(0)
-		topic := "test"
 
-		result, err := service.Calculate(t.Context(), sampleInput, topic)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooSmall), err.Error())
@@ -251,15 +269,19 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
+		cfg := &config.Config{
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(1)
 		expectedResult := big.NewInt(1)
-		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.Calculate(t.Context(), sampleInput, topic)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -270,15 +292,19 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
+		cfg := &config.Config{
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(5)
 		expectedResult := big.NewInt(120)
-		topic := "test"
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
-		result, err := service.Calculate(t.Context(), sampleInput, topic)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -289,13 +315,17 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
+		cfg := &config.Config{
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := big.NewInt(100_001)
 		var expectedResult *big.Int
-		topic := "test"
 
-		result, err := service.Calculate(t.Context(), sampleInput, topic)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, pkg.ErrNumberTooLarge), err.Error())
@@ -305,15 +335,19 @@ func TestCalculate(t *testing.T) {
 		factorialRepo := new(mocks.FactorialRepository)
 		kafkaProducer := new(providermocks.KafkaMock)
 		kafkaConsumer := new(providermocks.KafkaMock)
-		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, nil)
+		cfg := &config.Config{
+			Kafka: config.Kafka{
+				DatabaseTopic: "test",
+			},
+		}
+		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, mock.Anything).Return(errors.New("something went wrong"))
 
 		sampleInput := big.NewInt(1)
 		var expectedResult *big.Int
-		topic := "test"
 
-		result, err := service.Calculate(t.Context(), sampleInput, topic)
+		result, err := service.Calculate(t.Context(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.EqualError(t, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, errors.New("something went wrong")), err.Error())
@@ -464,7 +498,7 @@ func TestCalculateLiveFeedEvent(t *testing.T) {
 				event.TransactionDuration >= 0
 		}), liveFeedTopic).Return(nil)
 
-		result, err := service.Calculate(context.Background(), sampleInput, databaseTopic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 
 		assert.Equal(t, expectedResult, result)
 		assert.NoError(t, err)
@@ -502,7 +536,7 @@ func TestCalculateLiveFeedEvent(t *testing.T) {
 		}), liveFeedTopic).Return(nil)
 
 		start := time.Now()
-		result, err := service.Calculate(context.Background(), sampleInput, databaseTopic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 		duration := time.Since(start)
 
 		assert.Equal(t, expectedResult, result)
@@ -538,7 +572,7 @@ func TestCalculateLiveFeedEvent(t *testing.T) {
 		// Mock live feed event failure
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, liveFeedTopic).Return(errors.New("failed to send live feed event"))
 
-		result, err := service.Calculate(context.Background(), sampleInput, databaseTopic)
+		result, err := service.Calculate(context.Background(), sampleInput)
 
 		assert.Nil(t, result)
 		assert.Error(t, err)

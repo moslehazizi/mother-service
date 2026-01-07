@@ -59,7 +59,7 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 				"error": InvalidFactorialInput,
 			})
 		}
-		factorial, err := h.factorialService.Calculate(ctx.Context(), input, h.config.Kafka.DatabaseTopic)
+		factorial, err := h.factorialService.Calculate(ctx.Context(), input)
 
 		if err != nil {
 			if errors.Is(err, pkg.ErrNumberTooSmall) {
