@@ -56,6 +56,7 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int,
 			if minDelay == 0 && maxDelay == 0 {
 				log.Printf("delay injection triggered but both min and max are zero, skipping delay for input: %s", number.String())
 			} else {
+				// If min == max ==> fixed delay
 				// If min != max, sleep for a random duration between min and max
 				minMs := minDelay.Milliseconds()
 				maxMs := maxDelay.Milliseconds()
