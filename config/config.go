@@ -34,6 +34,7 @@ type Kafka struct {
 	Username      string        `envconfig:"KAFKA_USERNAME"`
 	Password      string        `envconfig:"KAFKA_PASSWORD"`
 	DatabaseTopic string        `envconfig:"KAFKA_DATABASE_TOPIC"`
+	LiveFeedTopic string        `envconfig:"KAFKA_LIVE_FEED_TOPIC"`
 	DialerTimeout time.Duration `envconfig:"KAFKA_DIALER_TIMEOUT" default:"10s"`
 	MaxBytes      int           `envconfig:"KAFKA_MAX_BYTES" default:"10485760"` // 10MB = 10 * 1024 * 1024
 	ConsumerGroup string        `envconfig:"KAFKA_CONSUMER_GROUP" default:"factorial-consumer-group"`

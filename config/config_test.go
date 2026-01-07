@@ -60,6 +60,7 @@ func TestLoadConfig(t *testing.T) {
 		expectedKafkaUsername := "kafka_user"
 		expectedKafkaPassword := "kafka_password_123"
 		expectedKafkaDbTopic := "factorial"
+		expectedKafkaLiveFeedTopic := "factorial-live-feed"
 		expectedKafkaDialerTimeout := 15 * time.Second
 		expectedKafkaMaxBytes := 20 * 1024 * 1024 // 20MB
 		expectedKafkaConsumerGroup := "factorial-consumer-group"
@@ -72,6 +73,7 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("KAFKA_USERNAME", expectedKafkaUsername)
 		os.Setenv("KAFKA_PASSWORD", expectedKafkaPassword)
 		os.Setenv("KAFKA_DATABASE_TOPIC", expectedKafkaDbTopic)
+		os.Setenv("KAFKA_LIVE_FEED_TOPIC", expectedKafkaLiveFeedTopic)
 		os.Setenv("KAFKA_DIALER_TIMEOUT", fmt.Sprintf("%v", expectedKafkaDialerTimeout))
 		os.Setenv("KAFKA_MAX_BYTES", strconv.Itoa(expectedKafkaMaxBytes))
 		os.Setenv("KAFKA_CONSUMER_GROUP", expectedKafkaConsumerGroup)
@@ -87,6 +89,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.Username, expectedKafkaUsername)
 		assert.Equal(t, cfg.Kafka.Password, expectedKafkaPassword)
 		assert.Equal(t, cfg.Kafka.DatabaseTopic, expectedKafkaDbTopic)
+		assert.Equal(t, cfg.Kafka.LiveFeedTopic, expectedKafkaLiveFeedTopic)
 		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedKafkaDialerTimeout)
 		assert.Equal(t, cfg.Kafka.MaxBytes, expectedKafkaMaxBytes)
 		assert.Equal(t, cfg.Kafka.ConsumerGroup, expectedKafkaConsumerGroup)
@@ -100,10 +103,12 @@ func TestLoadConfig(t *testing.T) {
 		expectedKafkaHost := "127.0.0.1"
 		expectedKafkaPort := 9092
 		expectedKafkaDbTopic := "factorial"
+		expectedKafkaLiveFeedTopic := "factorial-live-feed"
 
 		os.Setenv("KAFKA_HOST", expectedKafkaHost)
 		os.Setenv("KAFKA_PORT", strconv.Itoa(expectedKafkaPort))
 		os.Setenv("KAFKA_DATABASE_TOPIC", expectedKafkaDbTopic)
+		os.Setenv("KAFKA_LIVE_FEED_TOPIC", expectedKafkaLiveFeedTopic)
 		// Explicitly unset username and password to test backward compatibility
 		os.Unsetenv("KAFKA_USERNAME")
 		os.Unsetenv("KAFKA_PASSWORD")
@@ -116,6 +121,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.Username, "")
 		assert.Equal(t, cfg.Kafka.Password, "")
 		assert.Equal(t, cfg.Kafka.DatabaseTopic, expectedKafkaDbTopic)
+		assert.Equal(t, cfg.Kafka.LiveFeedTopic, expectedKafkaLiveFeedTopic)
 
 	})
 
