@@ -169,6 +169,10 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultKafkaBatchTimeout := 5 * time.Millisecond
 		expectedDefaultKafkaBatchSize := 1000
 		expectedDefaultKafkaBatchBytes := 1000000 // 1MB
+		expectedDefaultErrorInjectionRate := float64(10.0)
+		expectedDefaultDelayInjectionRate := float64(20.0)
+		expectedDefaultDelayInjectionDurationMin := 50 * time.Millisecond
+		expectedDefaultDelayInjectionDurationMax := 500 * time.Millisecond
 
 		// Unset Kafka environment variables to test defaults
 		os.Unsetenv("KAFKA_DIALER_TIMEOUT")
@@ -178,6 +182,11 @@ func TestLoadConfig(t *testing.T) {
 		os.Unsetenv("KAFKA_BATCH_BYTES")
 		// Unset shutdown timeout to test default
 		os.Unsetenv("HTTP_SHUTDOWN_TIMEOUT")
+		// Unset error and delay injection variables to test defaults
+		os.Unsetenv("HTTP_ERROR_INJECTION_RATE")
+		os.Unsetenv("HTTP_DELAY_INJECTION_RATE")
+		os.Unsetenv("HTTP_DELAY_INJECTION_DURATION_MIN")
+		os.Unsetenv("HTTP_DELAY_INJECTION_DURATION_MAX")
 
 		cfg, err := LoadConfig()
 
@@ -194,6 +203,10 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.BatchTimeout, expectedDefaultKafkaBatchTimeout)
 		assert.Equal(t, cfg.Kafka.BatchSize, expectedDefaultKafkaBatchSize)
 		assert.Equal(t, cfg.Kafka.BatchBytes, expectedDefaultKafkaBatchBytes)
+		assert.Equal(t, cfg.Server.ErrorInjectionRate, expectedDefaultErrorInjectionRate)
+		assert.Equal(t, cfg.Server.DelayInjectionRate, expectedDefaultDelayInjectionRate)
+		assert.Equal(t, cfg.Server.DelayInjectionDurationMin, expectedDefaultDelayInjectionDurationMin)
+		assert.Equal(t, cfg.Server.DelayInjectionDurationMax, expectedDefaultDelayInjectionDurationMax)
 	})
 
 	t.Run("error - invalid environment variable value", func(t *testing.T) {
