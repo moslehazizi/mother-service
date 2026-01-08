@@ -31,7 +31,7 @@ to quickly create a Cobra application.`,
 
 		cfg, err := config.LoadConfig()
 		if err != nil {
-			os.Stderr.WriteString("could not load config: " + err.Error() + "\n")
+			_, _ = os.Stderr.WriteString("could not load config: " + err.Error() + "\n")
 			os.Exit(1)
 		}
 
@@ -43,7 +43,7 @@ to quickly create a Cobra application.`,
 		}
 		zapLogger, err := logger.New(loggerConfig, logger.DefaultJobServiceName)
 		if err != nil {
-			os.Stderr.WriteString("could not initialize logger: " + err.Error() + "\n")
+			_, _ = os.Stderr.WriteString("could not initialize logger: " + err.Error() + "\n")
 			os.Exit(1)
 		}
 		// Replace global logger so zap.L() can be used throughout the application
