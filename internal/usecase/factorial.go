@@ -4,14 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"math/big"
 	"mother-service/config"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/provider"
 	"mother-service/internal/repository"
 	"mother-service/pkg"
+	"mother-service/pkg/logger"
 	"time"
+
+	"go.uber.org/zap"
 )
 
 type FactorialService interface {
@@ -33,7 +35,9 @@ func NewFactorialService(
 	eventConsumer provider.EventConsumer,
 	cfg *config.Config,
 ) FactorialService {
-	log.Println("initializing factorial service")
+	zap.L().Info("initializing factorial service",
+		zap.String(logger.FieldOperation, "initialize_service"),
+	)
 
 	return &factorialService{
 		factorialRepo: factorialRepo,
@@ -45,7 +49,10 @@ func NewFactorialService(
 
 func (service *factorialService) Calculate(ctx context.Context, number *big.Int) (*big.Int, error) {
 	startTime := time.Now()
-	log.Printf("calculating factorial for input: %s", number.String())
+	logger.WithContext(ctx).Info("calculating factorial",
+		zap.String(logger.FieldOperation, "calculate_factorial"),
+		zap.String("input", number.String()),
+	)
 
 	// Delay injection: check if delay injection rate is configured
 	if service.config != nil && service.config.Server.DelayInjectionRate > 0 {
@@ -55,7 +62,9 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 
 			// If both are zero, ignore delay injection
 			if minDelay == 0 && maxDelay == 0 {
-				log.Printf("delay injection triggered but both min and max are zero, skipping delay for input: %s", number.String())
+				logger.WithContext(ctx).Warn("delay injection triggered but both min and max are zero, skipping delay",
+					zap.String("input", number.String()),
+				)
 			} else {
 				// If min == max ==> fixed delay
 				// If min != max, sleep for a random duration between min and max
@@ -63,7 +72,13 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 				maxMs := maxDelay.Milliseconds()
 				randomMs := pkg.RandomNumberBetween(minMs, maxMs)
 				delay := time.Duration(randomMs) * time.Millisecond
-				log.Printf("delay injection triggered for input: %s, sleeping for %v (random between %v and %v)", number.String(), delay, minDelay, maxDelay)
+				logger.WithContext(ctx).Info("delay injection triggered",
+					zap.String("input", number.String()),
+					zap.Int64("delay_ms", delay.Milliseconds()),
+					zap.Int64("min_delay_ms", minDelay.Milliseconds()),
+					zap.Int64("max_delay_ms", maxDelay.Milliseconds()),
+					zap.String(logger.FieldOperation, "delay_injection"),
+				)
 				time.Sleep(delay)
 			}
 		}
@@ -72,7 +87,9 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	// Error injection: check if error injection rate is configured
 	if service.config != nil && service.config.Server.ErrorInjectionRate > 0 {
 		if pkg.RateDecision(service.config.Server.ErrorInjectionRate) {
-			log.Printf("error injection triggered for input: %s", number.String())
+			logger.WithContext(ctx).Warn("error injection triggered",
+				zap.String("input", number.String()),
+			)
 
 			return nil, pkg.ErrInternalServerError
 		}
@@ -81,12 +98,20 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	// Calculate factorial
 	output, err := pkg.FactorialCalculatorWithBigInt(number)
 	if err != nil {
-		log.Printf("failed to calculate factorial for input '%s': %v", number.String(), err)
+		logger.WithContext(ctx).Error("failed to calculate factorial",
+			zap.Error(err),
+			zap.String("input", number.String()),
+			zap.String(logger.FieldOperation, "calculate_factorial"),
+		)
 
 		return nil, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, err)
 	}
 
-	log.Printf("factorial calculated successfully: input=%s, output_length=%d digits", number.String(), len(output.String()))
+	logger.WithContext(ctx).Info("factorial calculated successfully",
+		zap.String("input", number.String()),
+		zap.Int("output_length", len(output.String())),
+		zap.String(logger.FieldOperation, "calculate_factorial"),
+	)
 
 	event := &entity.FactorialEvent{
 		Input:  number,
@@ -94,22 +119,39 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	}
 
 	topic := service.config.Kafka.DatabaseTopic
-	log.Printf("marshaling factorial event for topic: %s", topic)
+	logger.WithContext(ctx).Debug("marshaling factorial event",
+		zap.String(logger.FieldTopic, topic),
+		zap.String("input", number.String()),
+	)
 	bts, err := json.Marshal(event)
 	if err != nil {
-		log.Printf("failed to marshal factorial event for input '%s': %v", number.String(), err)
+		logger.WithContext(ctx).Error("failed to marshal factorial event",
+			zap.Error(err),
+			zap.String("input", number.String()),
+			zap.String(logger.FieldTopic, topic),
+		)
 
 		return nil, fmt.Errorf("failed to marshal event data: %w", err)
 	}
 
-	log.Printf("sending factorial event to topic: %s", topic)
+	logger.WithContext(ctx).Debug("sending factorial event",
+		zap.String(logger.FieldTopic, topic),
+		zap.Int("payload_size", len(bts)),
+	)
 	err = service.eventProducer.SendEvent(ctx, bts, topic)
 	if err != nil {
-		log.Printf("failed to send factorial event to topic '%s' for input '%s': %v", topic, number.String(), err)
+		logger.WithContext(ctx).Error("failed to send factorial event",
+			zap.Error(err),
+			zap.String(logger.FieldTopic, topic),
+			zap.String("input", number.String()),
+		)
 
 		return nil, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
 	}
-	log.Printf("successfully calculated and sent factorial event for input: %s", number.String())
+	logger.WithContext(ctx).Info("successfully calculated and sent factorial event",
+		zap.String("input", number.String()),
+		zap.String(logger.FieldTopic, topic),
+	)
 
 	// Send live feed event if live feed topic is configured
 	if service.config != nil && service.config.Kafka.LiveFeedTopic != "" {
@@ -121,34 +163,58 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 			TransactionDuration:  transactionDuration,
 		}
 
-		log.Printf("marshaling live feed event for topic: %s", service.config.Kafka.LiveFeedTopic)
+		logger.WithContext(ctx).Debug("marshaling live feed event",
+			zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
+			zap.String("input", number.String()),
+		)
 		liveFeedBts, err := json.Marshal(liveFeedEvent)
 		if err != nil {
-			log.Printf("failed to marshal live feed event for input '%s': %v", number.String(), err)
+			logger.WithContext(ctx).Error("failed to marshal live feed event",
+				zap.Error(err),
+				zap.String("input", number.String()),
+				zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
+			)
 
 			return nil, fmt.Errorf("failed to marshal live feed event data: %w", err)
 		}
 
-		log.Printf("sending live feed event to topic: %s", service.config.Kafka.LiveFeedTopic)
+		logger.WithContext(ctx).Debug("sending live feed event",
+			zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
+			zap.Int("payload_size", len(liveFeedBts)),
+		)
 		err = service.eventProducer.SendEvent(ctx, liveFeedBts, service.config.Kafka.LiveFeedTopic)
 		if err != nil {
-			log.Printf("failed to send live feed event to topic '%s' for input '%s': %v", service.config.Kafka.LiveFeedTopic, number.String(), err)
+			logger.WithContext(ctx).Error("failed to send live feed event",
+				zap.Error(err),
+				zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
+				zap.String("input", number.String()),
+			)
 
 			return nil, fmt.Errorf("failed to send live feed event: %w", err)
 		}
-		log.Printf("successfully sent live feed event for input: %s", number.String())
+		logger.WithContext(ctx).Info("successfully sent live feed event",
+			zap.String("input", number.String()),
+			zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
+			zap.Int64(logger.FieldDuration, transactionDuration),
+		)
 	}
 
 	return output, nil
 }
 
 func (service *factorialService) StoreFactorialResult(ctx context.Context, msg []byte) error {
-	log.Printf("storing factorial result, message size: %d bytes", len(msg))
+	logger.WithContext(ctx).Debug("storing factorial result",
+		zap.Int("message_size", len(msg)),
+		zap.String(logger.FieldOperation, "store_factorial_result"),
+	)
 
 	data := entity.FactorialEvent{}
 	err := json.Unmarshal(msg, &data)
 	if err != nil {
-		log.Printf("failed to unmarshal factorial event message: %v", err)
+		logger.WithContext(ctx).Error("failed to unmarshal factorial event message",
+			zap.Error(err),
+			zap.String(logger.FieldOperation, "store_factorial_result"),
+		)
 
 		return fmt.Errorf("%w: %w", pkg.ErrFailedToUnmarshalEventData, err)
 	}
@@ -160,26 +226,44 @@ func (service *factorialService) StoreFactorialResult(ctx context.Context, msg [
 
 	err = service.factorialRepo.Create(ctx, factorial)
 	if err != nil {
-		log.Printf("failed to store factorial result for input '%s': %v", factorial.Input, err)
+		logger.WithContext(ctx).Error("failed to store factorial result",
+			zap.Error(err),
+			zap.String("input", factorial.Input),
+			zap.String(logger.FieldOperation, "store_factorial_result"),
+		)
 
 		return fmt.Errorf("failed to store factorial result: %w", err)
 	}
 
-	log.Printf("successfully stored factorial result for input: %s", factorial.Input)
+	logger.WithContext(ctx).Info("successfully stored factorial result",
+		zap.String("input", factorial.Input),
+		zap.Uint("factorial_id", factorial.ID),
+		zap.String(logger.FieldOperation, "store_factorial_result"),
+	)
 
 	return nil
 }
 
 func (service *factorialService) Consume(ctx context.Context, topic string, ch chan []byte) error {
-	log.Printf("usecase: starting to consume messages from topic: %s", topic)
+	logger.WithContext(ctx).Info("starting to consume messages",
+		zap.String(logger.FieldTopic, topic),
+		zap.String(logger.FieldOperation, "consume_messages"),
+	)
 	err := service.eventConsumer.Consume(ctx, topic, ch)
 	if err != nil {
-		log.Printf("failed to consume messages from topic '%s': %v", topic, err)
+		logger.WithContext(ctx).Error("failed to consume messages",
+			zap.Error(err),
+			zap.String(logger.FieldTopic, topic),
+			zap.String(logger.FieldOperation, "consume_messages"),
+		)
 
 		return fmt.Errorf("%w: %w", pkg.ErrFailedToConsumeData, err)
 	}
 
-	log.Printf("stopped consuming messages from topic: %s", topic)
+	logger.WithContext(ctx).Info("stopped consuming messages",
+		zap.String(logger.FieldTopic, topic),
+		zap.String(logger.FieldOperation, "consume_messages"),
+	)
 
 	return nil
 }

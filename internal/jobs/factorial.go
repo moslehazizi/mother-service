@@ -3,11 +3,13 @@ package jobs
 import (
 	"context"
 	"fmt"
-	"log"
 	"mother-service/config"
 	"mother-service/internal/provider"
 	"mother-service/internal/repository/postgres"
 	"mother-service/internal/usecase"
+	"mother-service/pkg/logger"
+
+	"go.uber.org/zap"
 )
 
 type CalculationConsumerJob struct {
@@ -28,7 +30,10 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	defer func() {
 		err := eventConsumer.Close()
 		if err != nil {
-			log.Printf("could not close kafka event consumer: %v\n", err)
+			zap.L().Error("could not close kafka event consumer",
+				zap.Error(err),
+				zap.String(logger.FieldOperation, "close_kafka_consumer"),
+			)
 		}
 	}()
 
@@ -61,7 +66,10 @@ func (j *CalculationConsumerJob) RunCalculationConsumer(ctx context.Context, top
 		case data := <-ch:
 			err := j.factorialUseCase.StoreFactorialResult(ctx, data)
 			if err != nil {
-				log.Println("could not store factorial result", err)
+				logger.WithContext(ctx).Error("could not store factorial result",
+					zap.Error(err),
+					zap.String(logger.FieldOperation, "store_factorial_result"),
+				)
 
 				continue
 			}
