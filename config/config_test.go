@@ -179,6 +179,9 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultDelayInjectionRate := 0.0
 		expectedDefaultDelayInjectionDurationMin := 0 * time.Millisecond
 		expectedDefaultDelayInjectionDurationMax := 0 * time.Millisecond
+		expectedDefaultLogLevel := "info"
+		expectedDefaultLogFormat := "json"
+		expectedDefaultLogOutput := "stdout"
 
 		// Unset Kafka environment variables to test defaults
 		os.Unsetenv("KAFKA_DIALER_TIMEOUT")
@@ -193,6 +196,10 @@ func TestLoadConfig(t *testing.T) {
 		os.Unsetenv("HTTP_DELAY_INJECTION_RATE")
 		os.Unsetenv("HTTP_DELAY_INJECTION_DURATION_MIN")
 		os.Unsetenv("HTTP_DELAY_INJECTION_DURATION_MAX")
+		// Unset logger environment variables to test defaults
+		os.Unsetenv("LOG_LEVEL")
+		os.Unsetenv("LOG_FORMAT")
+		os.Unsetenv("LOG_OUTPUT")
 
 		cfg, err := LoadConfig()
 
@@ -213,6 +220,9 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Server.DelayInjectionRate, expectedDefaultDelayInjectionRate)
 		assert.Equal(t, cfg.Server.DelayInjectionDurationMin, expectedDefaultDelayInjectionDurationMin)
 		assert.Equal(t, cfg.Server.DelayInjectionDurationMax, expectedDefaultDelayInjectionDurationMax)
+		assert.Equal(t, cfg.Logger.Level, expectedDefaultLogLevel)
+		assert.Equal(t, cfg.Logger.Format, expectedDefaultLogFormat)
+		assert.Equal(t, cfg.Logger.Output, expectedDefaultLogOutput)
 	})
 
 	t.Run("error - invalid environment variable value", func(t *testing.T) {
@@ -227,4 +237,22 @@ func TestLoadConfig(t *testing.T) {
 		assert.Contains(t, err.Error(), "failed to load config from env")
 		assert.Equal(t, Config{}, cfg)
 	})
+
+	t.Run("success fetch logger config", func(t *testing.T) {
+		expectedLogLevel := "debug"
+		expectedLogFormat := "console"
+		expectedLogOutput := "stderr"
+
+		os.Setenv("LOG_LEVEL", expectedLogLevel)
+		os.Setenv("LOG_FORMAT", expectedLogFormat)
+		os.Setenv("LOG_OUTPUT", expectedLogOutput)
+
+		cfg, err := LoadConfig()
+
+		assert.NoError(t, err)
+		assert.Equal(t, cfg.Logger.Level, expectedLogLevel)
+		assert.Equal(t, cfg.Logger.Format, expectedLogFormat)
+		assert.Equal(t, cfg.Logger.Output, expectedLogOutput)
+	})
+
 }

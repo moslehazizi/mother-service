@@ -3,16 +3,17 @@ package server
 import (
 	"context"
 	"fmt"
-	"log"
 	"mother-service/config"
 	"mother-service/internal/provider"
 	"mother-service/internal/repository/postgres"
 	"mother-service/internal/server/handler"
+	"mother-service/internal/server/middleware"
 	"mother-service/internal/usecase"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"go.uber.org/zap"
 )
 
 func Serve(ctx context.Context, cfg *config.Config) error {
@@ -23,6 +24,8 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	})
 
 	// Global middlewares
+	// Logging middleware should be early to capture all requests
+	app.Use(middleware.LoggingMiddleware())
 	app.Use(cors.New())
 
 	// 🔒 Rate Limiter (GLOBAL)
@@ -41,17 +44,21 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 
 	eventProducer, err := provider.NewKafkaEventProducer(ctx, cfg)
 	if err != nil {
+		zap.L().Error("failed to create kafka event producer", zap.Error(err))
+
 		return fmt.Errorf("create kafka event producer: %w", err)
 	}
 	defer func() {
 		err := eventProducer.Close()
 		if err != nil {
-			log.Printf("failed to close event producer: %v", err)
+			zap.L().Error("failed to close event producer", zap.Error(err))
 		}
 	}()
 
 	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
 	if err != nil {
+		zap.L().Error("failed to connect to postgres", zap.Error(err))
+
 		return fmt.Errorf("could not connect to postgres: %w", err)
 	}
 
@@ -65,7 +72,9 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	// Register APIs
 	apiV1.Post("/factorial/calc", h.Calculate())
 
-	log.Printf("🚀 Fiber server started on :%d\n", cfg.Server.Port)
+	zap.L().Info("fiber server starting",
+		zap.Int("port", cfg.Server.Port),
+	)
 
 	addr := fmt.Sprintf(":%d", cfg.Server.Port)
 
@@ -80,15 +89,19 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	// Wait for context cancellation or server error
 	select {
 	case <-ctx.Done():
-		log.Println("Shutting down server gracefully...")
+		zap.L().Info("shutting down server gracefully")
 		// Gracefully shutdown the server
 		if err := app.Shutdown(); err != nil {
+			zap.L().Error("fiber shutdown failed", zap.Error(err))
+
 			return fmt.Errorf("fiber shutdown failed: %w", err)
 		}
-		log.Println("Server shut down successfully")
+		zap.L().Info("server shut down successfully")
 
 		return nil
 	case err := <-errChan:
+		zap.L().Error("server error", zap.Error(err))
+
 		return err
 	}
 }

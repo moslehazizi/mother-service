@@ -3,10 +3,11 @@ package postgres
 import (
 	"context"
 	"fmt"
-	"log"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository"
+	"mother-service/pkg/logger"
 
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
@@ -15,7 +16,9 @@ type factorialRepository struct {
 }
 
 func NewFactorialRepository(db *gorm.DB) repository.FactorialRepository {
-	log.Println("initializing factorial repository")
+	zap.L().Info("initializing factorial repository",
+		zap.String(logger.FieldOperation, "initialize_repository"),
+	)
 
 	return &factorialRepository{
 		db: db,
@@ -23,16 +26,30 @@ func NewFactorialRepository(db *gorm.DB) repository.FactorialRepository {
 }
 
 func (r *factorialRepository) Create(ctx context.Context, factorial *entity.Factorial) error {
-	log.Printf("creating factorial record with input: %s", factorial.Input)
+	logger.WithContext(ctx).Debug("creating factorial record",
+		zap.String("input", factorial.Input),
+		zap.String(logger.FieldOperation, "create_factorial"),
+		zap.String(logger.FieldTable, "factorials"),
+	)
 
 	err := r.db.WithContext(ctx).Create(factorial).Error
 	if err != nil {
-		log.Printf("failed to create factorial record with input '%s': %v", factorial.Input, err)
+		logger.WithContext(ctx).Error("failed to create factorial record",
+			zap.Error(err),
+			zap.String("input", factorial.Input),
+			zap.String(logger.FieldOperation, "create_factorial"),
+			zap.String(logger.FieldTable, "factorials"),
+		)
 
 		return fmt.Errorf("failed to create factorial record: %w", err)
 	}
 
-	log.Printf("successfully created factorial record with ID: %d, input: %s", factorial.ID, factorial.Input)
+	logger.WithContext(ctx).Info("successfully created factorial record",
+		zap.Uint("factorial_id", factorial.ID),
+		zap.String("input", factorial.Input),
+		zap.String(logger.FieldOperation, "create_factorial"),
+		zap.String(logger.FieldTable, "factorials"),
+	)
 
 	return nil
 }

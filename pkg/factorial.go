@@ -1,8 +1,9 @@
 package pkg
 
 import (
-	"log"
 	"math/big"
+
+	"go.uber.org/zap"
 )
 
 const MaxAllowed = 20
@@ -11,13 +12,19 @@ const MinAllowed = 1
 
 func CalculateFactorial(number uint64) (uint64, error) {
 	if number < MinAllowed {
-		log.Printf("factorial calculation failed: number %d is too small (minimum: %d)", number, MinAllowed)
+		zap.L().Warn("factorial calculation failed: number too small",
+			zap.Uint64("number", number),
+			zap.Uint64("min_allowed", MinAllowed),
+		)
 
 		return 0, ErrNumberTooSmall
 	}
 
 	if number > MaxAllowed {
-		log.Printf("factorial calculation failed: number %d is too large (maximum: %d)", number, MaxAllowed)
+		zap.L().Warn("factorial calculation failed: number too large",
+			zap.Uint64("number", number),
+			zap.Uint64("max_allowed", MaxAllowed),
+		)
 
 		return 0, ErrNumberTooLarge
 	}
@@ -28,7 +35,10 @@ func CalculateFactorial(number uint64) (uint64, error) {
 
 	fact, err := CalculateFactorial(number - 1)
 	if err != nil {
-		log.Printf("factorial calculation failed for %d: %v", number, err)
+		zap.L().Error("factorial calculation failed",
+			zap.Error(err),
+			zap.Uint64("number", number),
+		)
 
 		return 0, err
 	}
@@ -38,16 +48,24 @@ func CalculateFactorial(number uint64) (uint64, error) {
 
 func FactorialCalculatorWithBigInt(number *big.Int) (*big.Int, error) {
 	numberStr := number.String()
-	log.Printf("starting factorial calculation with big.Int for input: %s", numberStr)
+	zap.L().Debug("starting factorial calculation with big.Int",
+		zap.String("input", numberStr),
+	)
 
 	if number.Cmp(big.NewInt(1)) == -1 {
-		log.Printf("factorial calculation failed: number %s is too small (minimum: %d)", numberStr, MinAllowed)
+		zap.L().Warn("factorial calculation failed: number too small",
+			zap.String("input", numberStr),
+			zap.Int64("min_allowed", MinAllowed),
+		)
 
 		return big.NewInt(0), ErrNumberTooSmall
 	}
 
 	if number.Cmp(big.NewInt(MaxAllowedBig)) == 1 {
-		log.Printf("factorial calculation failed: number %s is too large (maximum: %d)", numberStr, MaxAllowedBig)
+		zap.L().Warn("factorial calculation failed: number too large",
+			zap.String("input", numberStr),
+			zap.Int64("max_allowed", MaxAllowedBig),
+		)
 
 		return big.NewInt(0), ErrNumberTooLarge
 	}
@@ -59,7 +77,10 @@ func FactorialCalculatorWithBigInt(number *big.Int) (*big.Int, error) {
 		i.Add(i, big.NewInt(1))
 	}
 
-	log.Printf("factorial calculation completed for input: %s", numberStr)
+	zap.L().Debug("factorial calculation completed",
+		zap.String("input", numberStr),
+		zap.Int("output_length", len(result.String())),
+	)
 
 	return result, nil
 }
