@@ -235,12 +235,6 @@ func (service *factorialService) StoreFactorialResult(ctx context.Context, msg [
 		return fmt.Errorf("failed to store factorial result: %w", err)
 	}
 
-	logger.WithContext(ctx).Info("successfully stored factorial result",
-		zap.String("input", factorial.Input),
-		zap.Uint("factorial_id", factorial.ID),
-		zap.String(logger.FieldOperation, "store_factorial_result"),
-	)
-
 	return nil
 }
 
