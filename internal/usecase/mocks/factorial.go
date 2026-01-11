@@ -22,6 +22,7 @@ func (fsm *FactorialService) Calculate(ctx context.Context, input *big.Int) (*bi
 	return args.Get(0).(*big.Int), args.Error(1)
 }
 
+// nolint
 func (fsm *FactorialService) SendLiveFeedEvent(ctx context.Context, inputNumber string, httpStatusCode int, startTime time.Time, testServiceId string) error {
 	args := fsm.Called(ctx, inputNumber, httpStatusCode, startTime, testServiceId)
 

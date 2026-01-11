@@ -204,6 +204,7 @@ func (service *factorialService) SendLiveFeedEvent(ctx context.Context, inputNum
 			zap.Int64(logger.FieldDuration, transactionDuration),
 		)
 	}
+
 	return nil
 }
 
