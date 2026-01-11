@@ -24,8 +24,7 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 	})
 
 	// Global middlewares
-	// Logging middleware should be early to capture all requests
-	app.Use(middleware.LoggingMiddleware())
+
 	app.Use(cors.New())
 
 	// 🔒 Rate Limiter (GLOBAL)
@@ -66,6 +65,9 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 
 	factorialService := usecase.NewFactorialService(repository, eventProducer, nil, cfg)
 	h := handler.NewFactorialHandler(factorialService, cfg)
+
+	// live feed middleware should be early to capture all requests
+	app.Use(middleware.LiveFeedMiddleware(factorialService))
 
 	apiV1 := app.Group("/api/v1")
 

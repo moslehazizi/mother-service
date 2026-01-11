@@ -3,6 +3,7 @@ package mocks
 import (
 	"context"
 	"math/big"
+	"time"
 
 	"github.com/stretchr/testify/mock"
 )
@@ -12,13 +13,19 @@ type FactorialService struct {
 }
 
 // nolint
-func (fsm *FactorialService) Calculate(ctx context.Context, input *big.Int, testServiceId string) (*big.Int, error) {
-	args := fsm.Called(ctx, input, testServiceId)
+func (fsm *FactorialService) Calculate(ctx context.Context, input *big.Int) (*big.Int, error) {
+	args := fsm.Called(ctx, input)
 
 	if args.Get(0) == nil {
 		return nil, args.Error(1)
 	}
 	return args.Get(0).(*big.Int), args.Error(1)
+}
+
+func (fsm *FactorialService) SendLiveFeedEvent(ctx context.Context, inputNumber string, httpStatusCode int, startTime time.Time, testServiceId string) error {
+	args := fsm.Called(ctx, inputNumber, httpStatusCode, startTime, testServiceId)
+
+	return args.Error(0)
 }
 
 // nolint
