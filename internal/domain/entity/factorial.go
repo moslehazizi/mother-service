@@ -18,6 +18,8 @@ type FactorialEvent struct {
 }
 
 type LiveFeedEvent struct {
+	ServiceId            string   `json:"service_id"`
+	TestServiceId        string   `json:"test_service_id"`
 	StartTransactionTime int64    `json:"start_transaction_time"` // in milliseconds
 	Input                *big.Int `json:"input"`
 	Output               *big.Int `json:"output"`

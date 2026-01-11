@@ -81,7 +81,13 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 			zap.String(logger.FieldOperation, "calculate_factorial"),
 		)
 
-		factorial, err := h.factorialService.Calculate(ctx.UserContext(), input)
+		// get Test-Service-Id from header
+		testServiceId := ""
+		if val, ok := ctx.GetReqHeaders()["Test-Service-Id"]; ok && len(val) > 0 {
+			testServiceId = val[0]
+		}
+
+		factorial, err := h.factorialService.Calculate(ctx.UserContext(), input, testServiceId)
 
 		if err != nil {
 			if errors.Is(err, pkg.ErrNumberTooSmall) {

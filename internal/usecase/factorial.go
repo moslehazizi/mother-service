@@ -17,7 +17,7 @@ import (
 )
 
 type FactorialService interface {
-	Calculate(ctx context.Context, number *big.Int) (*big.Int, error)
+	Calculate(ctx context.Context, number *big.Int, testServiceId string) (*big.Int, error)
 	StoreFactorialResult(ctx context.Context, msg []byte) error
 	Consume(ctx context.Context, topic string, ch chan []byte) error
 }
@@ -47,7 +47,7 @@ func NewFactorialService(
 	}
 }
 
-func (service *factorialService) Calculate(ctx context.Context, number *big.Int) (*big.Int, error) {
+func (service *factorialService) Calculate(ctx context.Context, number *big.Int, testServiceId string) (*big.Int, error) {
 	startTime := time.Now()
 	logger.WithContext(ctx).Info("calculating factorial",
 		zap.String(logger.FieldOperation, "calculate_factorial"),
@@ -157,6 +157,8 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	if service.config != nil && service.config.Kafka.LiveFeedTopic != "" {
 		transactionDuration := time.Since(startTime).Milliseconds()
 		liveFeedEvent := &entity.LiveFeedEvent{
+			ServiceId:            service.config.Server.ServiceId,
+			TestServiceId:        testServiceId,
 			StartTransactionTime: startTime.UnixMilli(),
 			Input:                number,
 			Output:               output,
