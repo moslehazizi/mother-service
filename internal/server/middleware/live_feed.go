@@ -1,7 +1,11 @@
 package middleware
 
 import (
+	"encoding/json"
 	"fmt"
+	"log"
+	"mother-service/internal/server/dto/request"
+	"mother-service/internal/usecase"
 	"mother-service/pkg/logger"
 	"net/http"
 	"time"
@@ -16,9 +20,9 @@ const (
 	httpStatusClientError = http.StatusBadRequest          // 400
 )
 
-// LoggingMiddleware creates a middleware that logs HTTP requests and responses.
+// LiveFeedMiddleware creates a middleware that logs HTTP requests and responses.
 // It generates a request ID, adds it to context, and logs structured information.
-func LoggingMiddleware() fiber.Handler {
+func LiveFeedMiddleware(factorialService usecase.FactorialService) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		start := time.Now()
 
@@ -32,6 +36,12 @@ func LoggingMiddleware() fiber.Handler {
 		// Add request ID to context for use in handlers and downstream services
 		ctx := logger.WithRequestID(c.Context(), requestID)
 		c.SetUserContext(ctx)
+		// read body
+		reqInput := request.FactorialRequest{}
+		err := json.Unmarshal(c.Body(), &reqInput)
+		if err != nil {
+			log.Printf("Failed reading the request body for addCats: %s\n", err)
+		}
 
 		// Extract request information
 		method := c.Method()
@@ -51,7 +61,7 @@ func LoggingMiddleware() fiber.Handler {
 		)
 
 		// Process request
-		err := c.Next()
+		errNext := c.Next()
 
 		// Calculate duration
 		duration := time.Since(start)
@@ -69,9 +79,33 @@ func LoggingMiddleware() fiber.Handler {
 			zap.String(logger.FieldClientIP, clientIP),
 		}
 
+		// Send Live Feed Event
+		if factorialService != nil {
+			// get inputNumber
+			inputNumber := ""
+			if reqInput.Input != nil {
+				inputNumber = *reqInput.Input
+			}
+			err = factorialService.SendLiveFeedEvent(c.Context(), inputNumber, statusCode, start, c.Get("Test-Service-Id"))
+			if err != nil {
+				zap.L().Error("Failed to send live feed",
+					zap.String(logger.FieldRequestID, requestID),
+					zap.String(logger.FieldMethod, method),
+					zap.Int(logger.FieldStatusCode, statusCode),
+					zap.Int64(logger.FieldDuration, duration.Milliseconds()),
+					zap.Int("response_size", responseSize),
+					zap.String(logger.FieldClientIP, clientIP),
+					zap.String("user_agent", userAgent),
+					zap.String("input", inputNumber),
+					zap.Error(err),
+				)
+				zap.L().Error("Failed to send live feed", fields...)
+			}
+		}
+
 		// Add error if present
-		if err != nil {
-			fields = append(fields, zap.Error(err))
+		if errNext != nil {
+			fields = append(fields, zap.Error(errNext))
 			zap.L().Error("HTTP request completed with error", fields...)
 		} else {
 			// Log successful request at appropriate level based on status code
@@ -85,8 +119,8 @@ func LoggingMiddleware() fiber.Handler {
 			}
 		}
 
-		if err != nil {
-			return fmt.Errorf("request processing failed: %w", err)
+		if errNext != nil {
+			return fmt.Errorf("request processing failed: %w", errNext)
 		}
 
 		return nil

@@ -16,6 +16,7 @@ type Config struct {
 }
 
 type Server struct {
+	ServiceId                   string        `envconfig:"SERVICE_ID" default:"1"`
 	Port                        int           `envconfig:"HTTP_PORT" default:"8080"`
 	PostBodyLimit               int           `envconfig:"HTTP_POST_BODY_LIMIT" default:"4096"` // 4096 = 4KB
 	ReadTimeout                 time.Duration `envconfig:"HTTP_READ_TIMEOUT" default:"10s"`
