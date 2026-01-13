@@ -2,6 +2,7 @@ package entity
 
 import (
 	"math/big"
+	"os"
 
 	"gorm.io/gorm"
 )
@@ -24,4 +25,8 @@ type LiveFeedEvent struct {
 	Input                string `json:"input"`
 	HttpStatusCode       int    `json:"http_status_code"`
 	TransactionDuration  int64  `json:"transaction_duration"` // in milliseconds
+}
+
+func (f Factorial) TableName() string {
+	return os.Getenv("POSTGRES_TABLE")
 }

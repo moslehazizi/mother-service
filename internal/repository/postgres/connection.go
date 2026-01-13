@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"mother-service/config"
+	"mother-service/internal/domain/entity"
 	"mother-service/pkg/logger"
 	"net"
 	"slices"
@@ -61,17 +62,7 @@ func checkTable(ctx context.Context, db *gorm.DB, table string) error {
 	if !slices.Contains(tables, table) {
 		logger.WithContext(ctx).Info("table not exist", zap.String("table_name", table))
 
-		sql := fmt.Sprintf(`
-		CREATE TABLE "%s"(
-    	id         bigserial primary key,
-    	created_at timestamp with time zone,
-    	updated_at timestamp with time zone,
-    	deleted_at timestamp with time zone,
-    	input      text not null,
-    	output     text not null) 
-		`, table)
-
-		err := db.Exec(sql).Error
+		err := db.Migrator().CreateTable(entity.Factorial{})
 		if err != nil {
 			logger.WithContext(ctx).Error("faile to create table", zap.String("table_name", table), zap.Error(err))
 
