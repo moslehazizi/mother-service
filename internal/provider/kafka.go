@@ -26,7 +26,7 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 		zap.Int("port", cfg.Kafka.Port),
 		zap.String(logger.FieldOperation, "initialize_kafka_producer"),
 	)
-
+	var dialer *kafka.Dialer
 	var transport *kafka.Transport
 	if cfg.Kafka.Username != "" && cfg.Kafka.Password != "" {
 		logger.WithContext(ctx).Info("configuring SASL authentication for Kafka producer")
@@ -35,7 +35,7 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 			Password: cfg.Kafka.Password,
 		}
 
-		dialer := &kafka.Dialer{
+		dialer = &kafka.Dialer{
 			Timeout:       cfg.Kafka.DialerTimeout,
 			DualStack:     true,
 			SASLMechanism: mechanism,
@@ -45,7 +45,19 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 		logger.WithContext(ctx).Info("connecting to Kafka broker",
 			zap.String("broker", brokerAddr),
 		)
-		_, err := dialer.DialContext(ctx, "tcp", brokerAddr)
+
+		// create automatically topic if it doesn't exist
+		_, err := dialer.DialLeader(ctx, "tcp", brokerAddr, cfg.Kafka.DatabaseTopic, 0)
+		if err != nil {
+			logger.WithContext(ctx).Error("failed to connect to Kafka broker with dialer",
+				zap.Error(err),
+				zap.String("broker", brokerAddr),
+				zap.Int("port", cfg.Kafka.Port))
+
+			return nil, fmt.Errorf("failed to connect to Kafka broker with dialer: %w", err)
+		}
+
+		_, err = dialer.DialContext(ctx, "tcp", brokerAddr)
 		if err != nil {
 			logger.WithContext(ctx).Error("failed to connect to Kafka broker",
 				zap.Error(err),
@@ -80,6 +92,17 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 	logger.WithContext(ctx).Info("Kafka event producer initialized successfully",
 		zap.String(logger.FieldOperation, "initialize_kafka_producer"),
 	)
+
+	// ******** check if kafka topic exist ********
+	_, err := checkKafkaTopicExist(ctx, cfg.Kafka.DatabaseTopic, dialer, cfg)
+	if err != nil {
+		logger.WithContext(ctx).Error("failed to check kafka topic exist",
+			zap.Error(err),
+			zap.String("topic", cfg.Kafka.DatabaseTopic),
+		)
+
+		return nil, fmt.Errorf("could not check kafka topics: %w", err)
+	}
 
 	return &kafkaEventProducer{
 		writer: kafkaWriter,
@@ -265,4 +288,34 @@ func (eventConsumer *kafkaConsumer) Close() error {
 	)
 
 	return nil
+}
+
+func checkKafkaTopicExist(ctx context.Context, topic string, dialer *kafka.Dialer, cfg *config.Config) (bool, error) {
+	addr := fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)
+	conn, err := dialer.DialContext(ctx, "tcp", addr)
+	if err != nil {
+		return false, fmt.Errorf("could not connect to kafka: %w", err)
+	}
+	defer conn.Close()
+
+	partitions, err := conn.ReadPartitions()
+	if err != nil {
+		return false, fmt.Errorf("could not read partitions: %w", err)
+	}
+
+	topics := map[string]struct{}{}
+
+	for _, p := range partitions {
+		topics[p.Topic] = struct{}{}
+	}
+
+	for t := range topics {
+		zap.L().Info("topic lists", zap.String("topic", t))
+	}
+
+	if _, ok := topics[topic]; ok {
+		return true, nil
+	}
+
+	return false, nil
 }
