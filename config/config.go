@@ -51,6 +51,7 @@ type Postgres struct {
 	User               string        `envconfig:"POSTGRES_USER"`
 	Password           string        `envconfig:"POSTGRES_PASSWORD"`
 	Database           string        `envconfig:"POSTGRES_DATABASE"`
+	Table              string        `envconfig:"POSTGRES_TABLE"`
 	SSLMode            string        `envconfig:"POSTGRES_SSL_MODE"`
 	MaxOpenConnection  int           `envconfig:"POSTGRES_MAX_OPEN_CONNECTION"`
 	MaxIdleConnections int           `envconfig:"POSTGRES_MAX_IDLE_CONNECTIONS"`

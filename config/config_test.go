@@ -134,6 +134,7 @@ func TestLoadConfig(t *testing.T) {
 		expectedPostgresUser := "postgres"
 		expectedPostgresPassword := "1234$*&^3249M"
 		expectedPostgresDatabase := "mother"
+		expectedPostgresTable := "factorial"
 		expectedPostgresSSLMode := "off"
 		expectedPostgresMaxOpenConnection := 100
 		expectedPostgresMaxIdleConnections := 10
@@ -145,6 +146,7 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("POSTGRES_USER", expectedPostgresUser)
 		os.Setenv("POSTGRES_PASSWORD", expectedPostgresPassword)
 		os.Setenv("POSTGRES_DATABASE", expectedPostgresDatabase)
+		os.Setenv("POSTGRES_TABLE", expectedPostgresTable)
 		os.Setenv("POSTGRES_SSL_MODE", expectedPostgresSSLMode)
 		os.Setenv("POSTGRES_MAX_OPEN_CONNECTION", strconv.Itoa(expectedPostgresMaxOpenConnection))
 		os.Setenv("POSTGRES_MAX_IDLE_CONNECTIONS", strconv.Itoa(expectedPostgresMaxIdleConnections))
@@ -159,6 +161,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Postgres.User, expectedPostgresUser)
 		assert.Equal(t, cfg.Postgres.Password, expectedPostgresPassword)
 		assert.Equal(t, cfg.Postgres.Database, expectedPostgresDatabase)
+		assert.Equal(t, cfg.Postgres.Table, expectedPostgresTable)
 		assert.Equal(t, cfg.Postgres.SSLMode, expectedPostgresSSLMode)
 		assert.Equal(t, cfg.Postgres.MaxOpenConnection, expectedPostgresMaxOpenConnection)
 		assert.Equal(t, cfg.Postgres.MaxIdleConnections, expectedPostgresMaxIdleConnections)
