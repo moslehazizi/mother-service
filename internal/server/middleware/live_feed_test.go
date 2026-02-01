@@ -111,7 +111,7 @@ func TestCalculateLiveFeedEvent(t *testing.T) {
 
 		mockSvc := new(mocks.FactorialService)
 		// Mock live feed event
-		mockSvc.On("SendLiveFeedEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
+		mockSvc.On("SendLiveFeedEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 		mockSvc.On("Calculate", mock.Anything, big.NewInt(1)).Return(big.NewInt(1), nil)
 
 		h := handler.NewFactorialHandler(mockSvc, &cfg)
@@ -127,7 +127,7 @@ func TestCalculateLiveFeedEvent(t *testing.T) {
 		resp, _ := app.Test(req)
 		defer resp.Body.Close()
 
-		mockSvc.AssertCalled(t, "SendLiveFeedEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+		mockSvc.AssertCalled(t, "SendLiveFeedEvent", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything)
 		mockSvc.AssertCalled(t, "Calculate", mock.Anything, big.NewInt(1))
 	})
 }

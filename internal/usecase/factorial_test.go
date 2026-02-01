@@ -478,6 +478,7 @@ func TestSendLiveFeedEvent(t *testing.T) {
 
 		testServiceId := "22"
 		sampleInput := "5"
+		sampleOutput := "120"
 		httpStatusCode := http.StatusOK
 		liveFeedTopic := cfg.Kafka.LiveFeedTopic
 
@@ -493,11 +494,12 @@ func TestSendLiveFeedEvent(t *testing.T) {
 				event.StartTransactionTime > 0 &&
 				event.TransactionDuration >= 0 &&
 				event.ServiceId == cfg.Server.ServiceId &&
-				event.TestServiceId == testServiceId
+				event.TestServiceId == testServiceId &&
+				event.Message == sampleOutput
 		}), liveFeedTopic).Return(nil)
 
 		startTime := time.Now()
-		err := service.SendLiveFeedEvent(context.Background(), sampleInput, httpStatusCode, startTime, testServiceId)
+		err := service.SendLiveFeedEvent(context.Background(), sampleInput, sampleOutput, httpStatusCode, startTime, testServiceId)
 
 		assert.NoError(t, err)
 		// Verify both events were sent
@@ -520,6 +522,7 @@ func TestSendLiveFeedEvent(t *testing.T) {
 		service := NewFactorialService(factorialRepo, kafkaProducer, kafkaConsumer, cfg)
 
 		sampleInput := "5"
+		sampleOutput := "120"
 		expectedHttpStatusCode := 200
 		testServiceId := "22"
 		liveFeedTopic := cfg.Kafka.LiveFeedTopic
@@ -530,7 +533,7 @@ func TestSendLiveFeedEvent(t *testing.T) {
 		kafkaProducer.On("SendEvent", mock.Anything, mock.Anything, liveFeedTopic).Return(errors.New("failed to send live feed event"))
 
 		startTime := time.Now()
-		err := service.SendLiveFeedEvent(context.Background(), sampleInput, expectedHttpStatusCode, startTime, testServiceId)
+		err := service.SendLiveFeedEvent(context.Background(), sampleInput, sampleOutput, expectedHttpStatusCode, startTime, testServiceId)
 
 		assert.Error(t, err)
 		assert.Contains(t, err.Error(), "failed to send live feed event")

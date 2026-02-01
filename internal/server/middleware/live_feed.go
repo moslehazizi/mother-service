@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"mother-service/internal/server/dto/request"
+	"mother-service/internal/server/dto/response"
 	"mother-service/internal/usecase"
 	"mother-service/pkg/logger"
 	"net/http"
@@ -68,6 +69,13 @@ func LiveFeedMiddleware(factorialService usecase.FactorialService) fiber.Handler
 		statusCode := c.Response().StatusCode()
 		responseSize := len(c.Response().Body())
 
+		// read body
+		responseEnt := response.FactorialResponse{}
+		err = json.Unmarshal(c.Response().Body(), &responseEnt)
+		if err != nil {
+			log.Printf("Failed reading the response body: %s\n", err)
+		}
+
 		// Prepare log fields
 		fields := []zap.Field{
 			zap.String(logger.FieldRequestID, requestID),
@@ -86,7 +94,8 @@ func LiveFeedMiddleware(factorialService usecase.FactorialService) fiber.Handler
 			if reqInput.Input != nil {
 				inputNumber = *reqInput.Input
 			}
-			err = factorialService.SendLiveFeedEvent(c.Context(), inputNumber, statusCode, start, c.Get("Test-Service-Id"))
+			// get outputNumber
+			err = factorialService.SendLiveFeedEvent(c.Context(), inputNumber, responseEnt.Factorial, statusCode, start, c.Get("Test-Service-Id"))
 			if err != nil {
 				zap.L().Error("Failed to send live feed",
 					zap.String(logger.FieldRequestID, requestID),

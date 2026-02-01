@@ -18,7 +18,7 @@ import (
 
 type FactorialService interface {
 	Calculate(ctx context.Context, number *big.Int) (*big.Int, error)
-	SendLiveFeedEvent(ctx context.Context, inputNumber string, httpStatusCode int, startTime time.Time, testServiceId string) error
+	SendLiveFeedEvent(ctx context.Context, inputNumber, outputNumber string, httpStatusCode int, startTime time.Time, testServiceId string) error
 	StoreFactorialResult(ctx context.Context, msg []byte) error
 	Consume(ctx context.Context, topic string, ch chan []byte) error
 }
@@ -156,7 +156,7 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	return output, nil
 }
 
-func (service *factorialService) SendLiveFeedEvent(ctx context.Context, inputNumber string, httpStatusCode int, startTime time.Time, testServiceId string) error {
+func (service *factorialService) SendLiveFeedEvent(ctx context.Context, inputNumber, outputNumber string, httpStatusCode int, startTime time.Time, testServiceId string) error {
 	// Send live feed event if live feed topic is configured
 	if service.config != nil && service.config.Kafka.LiveFeedTopic != "" {
 		transactionDuration := time.Since(startTime).Milliseconds()
@@ -165,6 +165,7 @@ func (service *factorialService) SendLiveFeedEvent(ctx context.Context, inputNum
 			TestServiceId:        testServiceId,
 			StartTransactionTime: startTime.UnixMilli(),
 			Input:                inputNumber,
+			Message:              outputNumber,
 			HttpStatusCode:       httpStatusCode,
 			TransactionDuration:  transactionDuration,
 		}
