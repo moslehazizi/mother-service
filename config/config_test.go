@@ -14,6 +14,7 @@ import (
 
 func TestLoadConfig(t *testing.T) {
 	t.Run("success fetch http config", func(t *testing.T) {
+		expectedServiceId := "12"
 		expectedPort := 8080
 		expectedPostBodyLimit := 4 * 1024
 		expectedReadTimeout := time.Second * 10
@@ -26,6 +27,7 @@ func TestLoadConfig(t *testing.T) {
 		expectedDelayInjectionDurationMin := time.Millisecond * 50
 		expectedDelayInjectionDurationMax := time.Millisecond * 500
 
+		os.Setenv("SERVICE_ID", expectedServiceId)
 		os.Setenv("HTTP_PORT", strconv.Itoa(expectedPort))
 		os.Setenv("HTTP_POST_BODY_LIMIT", strconv.Itoa(expectedPostBodyLimit))
 		os.Setenv("HTTP_READ_TIMEOUT", fmt.Sprintf("%v", expectedReadTimeout))
@@ -41,6 +43,7 @@ func TestLoadConfig(t *testing.T) {
 		cfg, err := LoadConfig()
 
 		assert.NoError(t, err)
+		assert.Equal(t, cfg.Server.ServiceId, expectedServiceId)
 		assert.Equal(t, cfg.Server.Port, expectedPort)
 		assert.Equal(t, cfg.Server.PostBodyLimit, expectedPostBodyLimit)
 		assert.Equal(t, cfg.Server.ReadTimeout, expectedReadTimeout)
@@ -131,6 +134,7 @@ func TestLoadConfig(t *testing.T) {
 		expectedPostgresUser := "postgres"
 		expectedPostgresPassword := "1234$*&^3249M"
 		expectedPostgresDatabase := "mother"
+		expectedPostgresTable := "factorial"
 		expectedPostgresSSLMode := "off"
 		expectedPostgresMaxOpenConnection := 100
 		expectedPostgresMaxIdleConnections := 10
@@ -142,6 +146,7 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("POSTGRES_USER", expectedPostgresUser)
 		os.Setenv("POSTGRES_PASSWORD", expectedPostgresPassword)
 		os.Setenv("POSTGRES_DATABASE", expectedPostgresDatabase)
+		os.Setenv("POSTGRES_TABLE", expectedPostgresTable)
 		os.Setenv("POSTGRES_SSL_MODE", expectedPostgresSSLMode)
 		os.Setenv("POSTGRES_MAX_OPEN_CONNECTION", strconv.Itoa(expectedPostgresMaxOpenConnection))
 		os.Setenv("POSTGRES_MAX_IDLE_CONNECTIONS", strconv.Itoa(expectedPostgresMaxIdleConnections))
@@ -156,6 +161,7 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Postgres.User, expectedPostgresUser)
 		assert.Equal(t, cfg.Postgres.Password, expectedPostgresPassword)
 		assert.Equal(t, cfg.Postgres.Database, expectedPostgresDatabase)
+		assert.Equal(t, cfg.Postgres.Table, expectedPostgresTable)
 		assert.Equal(t, cfg.Postgres.SSLMode, expectedPostgresSSLMode)
 		assert.Equal(t, cfg.Postgres.MaxOpenConnection, expectedPostgresMaxOpenConnection)
 		assert.Equal(t, cfg.Postgres.MaxIdleConnections, expectedPostgresMaxIdleConnections)
@@ -163,6 +169,7 @@ func TestLoadConfig(t *testing.T) {
 	})
 
 	t.Run("check default values config", func(t *testing.T) {
+		expectedDefaultServiceId := "1"
 		expectedDefaultPort := 8080
 		expectedDefaultPostBodyLimit := 4 * 1024
 		expectedDefaultReadTimeout := time.Second * 10
@@ -184,6 +191,7 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultLogOutput := "stdout"
 
 		// Unset Kafka environment variables to test defaults
+		os.Unsetenv("SERVICE_ID")
 		os.Unsetenv("KAFKA_DIALER_TIMEOUT")
 		os.Unsetenv("KAFKA_MAX_BYTES")
 		os.Unsetenv("KAFKA_BATCH_TIMEOUT")
@@ -204,6 +212,7 @@ func TestLoadConfig(t *testing.T) {
 		cfg, err := LoadConfig()
 
 		assert.NoError(t, err)
+		assert.Equal(t, cfg.Server.ServiceId, expectedDefaultServiceId)
 		assert.Equal(t, cfg.Server.Port, expectedDefaultPort)
 		assert.Equal(t, cfg.Server.PostBodyLimit, expectedDefaultPostBodyLimit)
 		assert.Equal(t, cfg.Server.ReadTimeout, expectedDefaultReadTimeout)

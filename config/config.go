@@ -16,6 +16,7 @@ type Config struct {
 }
 
 type Server struct {
+	ServiceId                   string        `envconfig:"SERVICE_ID" default:"1"`
 	Port                        int           `envconfig:"HTTP_PORT" default:"8080"`
 	PostBodyLimit               int           `envconfig:"HTTP_POST_BODY_LIMIT" default:"4096"` // 4096 = 4KB
 	ReadTimeout                 time.Duration `envconfig:"HTTP_READ_TIMEOUT" default:"10s"`
@@ -50,6 +51,7 @@ type Postgres struct {
 	User               string        `envconfig:"POSTGRES_USER"`
 	Password           string        `envconfig:"POSTGRES_PASSWORD"`
 	Database           string        `envconfig:"POSTGRES_DATABASE"`
+	Table              string        `envconfig:"POSTGRES_TABLE"`
 	SSLMode            string        `envconfig:"POSTGRES_SSL_MODE"`
 	MaxOpenConnection  int           `envconfig:"POSTGRES_MAX_OPEN_CONNECTION"`
 	MaxIdleConnections int           `envconfig:"POSTGRES_MAX_IDLE_CONNECTIONS"`

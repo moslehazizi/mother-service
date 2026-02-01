@@ -2,18 +2,30 @@ package postgres
 
 import (
 	"errors"
+	"fmt"
+	"mother-service/config"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository/postgres/mocks"
+	"os"
 	"regexp"
 	"testing"
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )
 
 func TestFactorialRepository_Create_Success(t *testing.T) {
+	cfg := &config.Config{
+		Postgres: config.Postgres{
+			Table: "factorial",
+		},
+	}
+	err := os.Setenv("POSTGRES_TABLE", cfg.Postgres.Table)
+	assert.NoError(t, err)
+
 	conn := new(mocks.Connection)
 	db, mock, err := conn.OpenConnection()
 
@@ -27,8 +39,7 @@ func TestFactorialRepository_Create_Success(t *testing.T) {
 	}
 
 	mock.ExpectBegin()
-	mock.ExpectQuery(regexp.QuoteMeta(
-		`INSERT INTO "factorials" ("created_at","updated_at","deleted_at","input","output") VALUES ($1,$2,$3,$4,$5) RETURNING "id"`)).
+	mock.ExpectQuery(regexp.QuoteMeta(fmt.Sprintf(`INSERT INTO "%s" ("created_at","updated_at","deleted_at","input","output") VALUES ($1,$2,$3,$4,$5) RETURNING "id"`, cfg.Postgres.Table))).
 		WithArgs(now, now, nil, factorial.Input, factorial.Output).
 		WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(1))
 	mock.ExpectCommit()
@@ -41,6 +52,14 @@ func TestFactorialRepository_Create_Success(t *testing.T) {
 }
 
 func TestFactorialRepository_Create_DBError(t *testing.T) {
+	cfg := &config.Config{
+		Postgres: config.Postgres{
+			Table: "factorial",
+		},
+	}
+	err := os.Setenv("POSTGRES_TABLE", cfg.Postgres.Table)
+	assert.NoError(t, err)
+
 	conn := new(mocks.Connection)
 	db, mock, err := conn.OpenConnection()
 	require.NoError(t, err)
@@ -55,8 +74,7 @@ func TestFactorialRepository_Create_DBError(t *testing.T) {
 	}
 
 	mock.ExpectBegin()
-	mock.ExpectQuery(regexp.QuoteMeta(
-		`INSERT INTO "factorials" ("created_at","updated_at","deleted_at","input","output") VALUES ($1,$2,$3,$4,$5) RETURNING "id"`)).
+	mock.ExpectQuery(regexp.QuoteMeta(fmt.Sprintf(`INSERT INTO "%s" ("created_at","updated_at","deleted_at","input","output") VALUES ($1,$2,$3,$4,$5) RETURNING "id"`, cfg.Postgres.Table))).
 		WithArgs(now, now, nil, factorial.Input, factorial.Output).
 		WillReturnError(errors.New("insert failed"))
 	mock.ExpectRollback()

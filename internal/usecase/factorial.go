@@ -18,6 +18,7 @@ import (
 
 type FactorialService interface {
 	Calculate(ctx context.Context, number *big.Int) (*big.Int, error)
+	SendLiveFeedEvent(ctx context.Context, inputNumber, outputNumber string, httpStatusCode int, startTime time.Time, testServiceId string) error
 	StoreFactorialResult(ctx context.Context, msg []byte) error
 	Consume(ctx context.Context, topic string, ch chan []byte) error
 }
@@ -48,7 +49,6 @@ func NewFactorialService(
 }
 
 func (service *factorialService) Calculate(ctx context.Context, number *big.Int) (*big.Int, error) {
-	startTime := time.Now()
 	logger.WithContext(ctx).Info("calculating factorial",
 		zap.String(logger.FieldOperation, "calculate_factorial"),
 		zap.String("input", number.String()),
@@ -153,29 +153,36 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 		zap.String(logger.FieldTopic, topic),
 	)
 
+	return output, nil
+}
+
+func (service *factorialService) SendLiveFeedEvent(ctx context.Context, inputNumber, outputNumber string, httpStatusCode int, startTime time.Time, testServiceId string) error {
 	// Send live feed event if live feed topic is configured
 	if service.config != nil && service.config.Kafka.LiveFeedTopic != "" {
 		transactionDuration := time.Since(startTime).Milliseconds()
 		liveFeedEvent := &entity.LiveFeedEvent{
+			ServiceId:            service.config.Server.ServiceId,
+			TestServiceId:        testServiceId,
 			StartTransactionTime: startTime.UnixMilli(),
-			Input:                number,
-			Output:               output,
+			Input:                inputNumber,
+			Message:              outputNumber,
+			HttpStatusCode:       httpStatusCode,
 			TransactionDuration:  transactionDuration,
 		}
 
 		logger.WithContext(ctx).Debug("marshaling live feed event",
 			zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
-			zap.String("input", number.String()),
+			zap.String("input", inputNumber),
 		)
 		liveFeedBts, err := json.Marshal(liveFeedEvent)
 		if err != nil {
 			logger.WithContext(ctx).Error("failed to marshal live feed event",
 				zap.Error(err),
-				zap.String("input", number.String()),
+				zap.String("input", inputNumber),
 				zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
 			)
 
-			return nil, fmt.Errorf("failed to marshal live feed event data: %w", err)
+			return fmt.Errorf("failed to marshal live feed event data: %w", err)
 		}
 
 		logger.WithContext(ctx).Debug("sending live feed event",
@@ -187,19 +194,19 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 			logger.WithContext(ctx).Error("failed to send live feed event",
 				zap.Error(err),
 				zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
-				zap.String("input", number.String()),
+				zap.String("input", inputNumber),
 			)
 
-			return nil, fmt.Errorf("failed to send live feed event: %w", err)
+			return fmt.Errorf("failed to send live feed event: %w", err)
 		}
 		logger.WithContext(ctx).Info("successfully sent live feed event",
-			zap.String("input", number.String()),
+			zap.String("input", inputNumber),
 			zap.String(logger.FieldTopic, service.config.Kafka.LiveFeedTopic),
 			zap.Int64(logger.FieldDuration, transactionDuration),
 		)
 	}
 
-	return output, nil
+	return nil
 }
 
 func (service *factorialService) StoreFactorialResult(ctx context.Context, msg []byte) error {
