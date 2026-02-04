@@ -3,10 +3,27 @@ package config
 import (
 	"fmt"
 	"mother-service/pkg"
+	"strings"
 	"time"
 
 	"github.com/kelseyhightower/envconfig"
 )
+
+type StringSlice []string
+
+func (ss *StringSlice) Set(value string) error {
+	if value == "" {
+		*ss = []string{"http", "https"}
+	} else {
+		parts := strings.Split(value, ",")
+		for i := range parts {
+			parts[i] = strings.TrimSpace(parts[i])
+		}
+		*ss = parts
+	}
+
+	return nil
+}
 
 type Config struct {
 	Server   Server
@@ -18,6 +35,9 @@ type Config struct {
 type Server struct {
 	ServiceId                   string        `envconfig:"SERVICE_ID" default:"1"`
 	Port                        int           `envconfig:"HTTP_PORT" default:"8080"`
+	SwaggerHost                 string        `envconfig:"SWAGGER_HOST" default:"localhost"`
+	SwaggerScheme               StringSlice   `envconfig:"SWAGGER_SCHEME" default:"http,https"`
+	SwaggerDocJSON              string        `envconfig:"SWAGGER_DOC_JSON" default:"doc.json"`
 	PostBodyLimit               int           `envconfig:"HTTP_POST_BODY_LIMIT" default:"4096"` // 4096 = 4KB
 	ReadTimeout                 time.Duration `envconfig:"HTTP_READ_TIMEOUT" default:"10s"`
 	WriteTimeout                time.Duration `envconfig:"HTTP_WRITE_TIMEOUT" default:"20s"`

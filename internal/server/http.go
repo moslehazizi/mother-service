@@ -4,12 +4,14 @@ import (
 	"context"
 	"fmt"
 	"mother-service/config"
+	"mother-service/docs"
 	"mother-service/internal/provider"
 	"mother-service/internal/repository/postgres"
 	"mother-service/internal/server/handler"
 	"mother-service/internal/server/middleware"
 	"mother-service/internal/usecase"
 
+	fiberSwagger "github.com/arsmn/fiber-swagger/v2"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
@@ -40,6 +42,17 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 			})
 		},
 	}))
+
+	docs.SwaggerInfo.Host = cfg.Server.SwaggerHost
+	docs.SwaggerInfo.Schemes = cfg.Server.SwaggerScheme
+
+	swaggerHandler := fiberSwagger.New(fiberSwagger.Config{
+		Title:                "Mother Service API",
+		DeepLinking:          true,
+		PersistAuthorization: true,
+		DocExpansion:         "list",
+		URL:                  cfg.Server.SwaggerDocJSON,
+	})
 
 	eventProducer, err := provider.NewKafkaEventProducer(ctx, cfg)
 	if err != nil {
@@ -73,6 +86,9 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 
 	// Register APIs
 	apiV1.Post("/factorial/calc", h.Calculate())
+
+	// swagger endpoint
+	apiV1.Get("/docs/*", swaggerHandler)
 
 	zap.L().Info("fiber server starting",
 		zap.Int("port", cfg.Server.Port),

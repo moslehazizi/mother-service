@@ -16,6 +16,9 @@ func TestLoadConfig(t *testing.T) {
 	t.Run("success fetch http config", func(t *testing.T) {
 		expectedServiceId := "12"
 		expectedPort := 8080
+		expectedHost := "localhost"
+		expectedSwaggerScheme := []string{"http", "https"}
+		expectedSwaggerDocJSON := "doc.json"
 		expectedPostBodyLimit := 4 * 1024
 		expectedReadTimeout := time.Second * 10
 		expectedWriteTimeout := time.Second * 20
@@ -29,6 +32,9 @@ func TestLoadConfig(t *testing.T) {
 
 		os.Setenv("SERVICE_ID", expectedServiceId)
 		os.Setenv("HTTP_PORT", strconv.Itoa(expectedPort))
+		os.Setenv("SWAGGER_HOST", expectedHost)
+		os.Setenv("SWAGGER_SCHEME", "http,https")
+		os.Setenv("SWAGGER_DOC_JSON", "doc.json")
 		os.Setenv("HTTP_POST_BODY_LIMIT", strconv.Itoa(expectedPostBodyLimit))
 		os.Setenv("HTTP_READ_TIMEOUT", fmt.Sprintf("%v", expectedReadTimeout))
 		os.Setenv("HTTP_WRITE_TIMEOUT", fmt.Sprintf("%v", expectedWriteTimeout))
@@ -45,6 +51,9 @@ func TestLoadConfig(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, cfg.Server.ServiceId, expectedServiceId)
 		assert.Equal(t, cfg.Server.Port, expectedPort)
+		assert.Equal(t, cfg.Server.SwaggerHost, expectedHost)
+		assert.Equal(t, []string(cfg.Server.SwaggerScheme), expectedSwaggerScheme)
+		assert.Equal(t, cfg.Server.SwaggerDocJSON, expectedSwaggerDocJSON)
 		assert.Equal(t, cfg.Server.PostBodyLimit, expectedPostBodyLimit)
 		assert.Equal(t, cfg.Server.ReadTimeout, expectedReadTimeout)
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedWriteTimeout)
@@ -171,6 +180,8 @@ func TestLoadConfig(t *testing.T) {
 	t.Run("check default values config", func(t *testing.T) {
 		expectedDefaultServiceId := "1"
 		expectedDefaultPort := 8080
+		expectedDefaultHTTPHost := "localhost"
+		expectedDefaultSwaggerDocJSON := "doc.json"
 		expectedDefaultPostBodyLimit := 4 * 1024
 		expectedDefaultReadTimeout := time.Second * 10
 		expectedDefaultWriteTimeout := time.Second * 20
@@ -214,6 +225,9 @@ func TestLoadConfig(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, cfg.Server.ServiceId, expectedDefaultServiceId)
 		assert.Equal(t, cfg.Server.Port, expectedDefaultPort)
+		assert.Equal(t, cfg.Server.SwaggerHost, expectedDefaultHTTPHost)
+		assert.Equal(t, []string(cfg.Server.SwaggerScheme), []string{"http", "https"})
+		assert.Equal(t, cfg.Server.SwaggerDocJSON, expectedDefaultSwaggerDocJSON)
 		assert.Equal(t, cfg.Server.PostBodyLimit, expectedDefaultPostBodyLimit)
 		assert.Equal(t, cfg.Server.ReadTimeout, expectedDefaultReadTimeout)
 		assert.Equal(t, cfg.Server.WriteTimeout, expectedDefaultWriteTimeout)

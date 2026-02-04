@@ -1,0 +1,62 @@
+basePath: /api/v1
+definitions:
+  request.FactorialRequest:
+    properties:
+      input:
+        type: string
+    type: object
+  response.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  response.FactorialResponse:
+    properties:
+      factorial:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: Mother Service API for factorial calculations
+  title: Mother Service API
+  version: "1.0"
+paths:
+  /api/v1/factorial/calc:
+    post:
+      consumes:
+      - application/json
+      description: Calculate the factorial of a given number
+      parameters:
+      - description: Request body with input number
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.FactorialRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.FactorialResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/response.ErrorResponse'
+      summary: Calculate factorial
+      tags:
+      - factorial
+schemes:
+- http
+- https
+swagger: "2.0"

@@ -36,6 +36,19 @@ func NewFactorialHandler(factorialService usecase.FactorialService, cfg *config.
 	}
 }
 
+// Calculate godoc
+//
+//	@Summary		Calculate factorial
+//	@Description	Calculate the factorial of a given number
+//	@Tags			factorial
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		request.FactorialRequest	true	"Request body with input number"
+//	@Success		200		{object}	response.FactorialResponse
+//	@Failure		400		{object}	response.ErrorResponse
+//	@Failure		422		{object}	response.ErrorResponse
+//	@Failure		500		{object}	response.ErrorResponse
+//	@Router			/api/v1/factorial/calc [post]
 func (h *FactorialHandler) Calculate() fiber.Handler {
 	return func(ctx *fiber.Ctx) error {
 		// Define a new struct
