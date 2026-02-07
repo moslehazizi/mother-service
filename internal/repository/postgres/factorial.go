@@ -7,6 +7,8 @@ import (
 	"mother-service/internal/repository"
 	"mother-service/pkg/logger"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
@@ -26,15 +28,24 @@ func NewFactorialRepository(db *gorm.DB) repository.FactorialRepository {
 }
 
 func (r *factorialRepository) Create(ctx context.Context, factorial *entity.Factorial) error {
-	logger.WithContext(ctx).Debug("creating factorial record",
+	tracer := otel.Tracer("repository.factorial")
+	spanCtx, span := tracer.Start(ctx, "Create")
+	defer span.End()
+
+	requestID := logger.GetRequestID(ctx)
+	span.SetAttributes(attribute.String("request_id", requestID))
+
+	span.SetAttributes(attribute.String("input", factorial.Input), attribute.String("table", "factorials"))
+	logger.WithContext(spanCtx).Debug("creating factorial record",
 		zap.String("input", factorial.Input),
 		zap.String(logger.FieldOperation, "create_factorial"),
 		zap.String(logger.FieldTable, "factorials"),
 	)
 
-	err := r.db.WithContext(ctx).Create(factorial).Error
+	err := r.db.WithContext(spanCtx).Create(factorial).Error
 	if err != nil {
-		logger.WithContext(ctx).Error("failed to create factorial record",
+		span.RecordError(err)
+		logger.WithContext(spanCtx).Error("failed to create factorial record",
 			zap.Error(err),
 			zap.String("input", factorial.Input),
 			zap.String(logger.FieldOperation, "create_factorial"),
@@ -44,7 +55,8 @@ func (r *factorialRepository) Create(ctx context.Context, factorial *entity.Fact
 		return fmt.Errorf("failed to create factorial record: %w", err)
 	}
 
-	logger.WithContext(ctx).Info("successfully created factorial record",
+	span.SetAttributes(attribute.Int64("factorial_id", int64(factorial.ID)))
+	logger.WithContext(spanCtx).Info("successfully created factorial record",
 		zap.Uint("factorial_id", factorial.ID),
 		zap.String("input", factorial.Input),
 		zap.String(logger.FieldOperation, "create_factorial"),
