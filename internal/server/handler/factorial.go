@@ -12,6 +12,8 @@ import (
 	"net/http"
 
 	"github.com/gofiber/fiber/v2"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.uber.org/zap"
 )
 
@@ -51,15 +53,24 @@ func NewFactorialHandler(factorialService usecase.FactorialService, cfg *config.
 //	@Router			/api/v1/factorial/calc [post]
 func (h *FactorialHandler) Calculate() fiber.Handler {
 	return func(ctx *fiber.Ctx) error {
+		tracer := otel.Tracer("handler.factorial")
+		spanCtx, span := tracer.Start(ctx.Context(), "Calculate")
+		defer span.End()
+
+		requestID := logger.GetRequestID(ctx.Context())
+		span.SetAttributes(attribute.String("request_id", requestID))
+
 		// Define a new struct
 		req := new(request.FactorialRequest)
 
 		// Binds the request body to the struct
 		if err := ctx.BodyParser(req); err != nil {
-			logger.WithContext(ctx.UserContext()).Warn("failed to parse request body",
+			logger.WithContext(spanCtx).Warn("failed to parse request body",
 				zap.Error(err),
 				zap.String(logger.FieldOperation, "parse_request_body"),
 			)
+
+			span.SetAttributes(attribute.String("error.type", "invalid_input"))
 
 			return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{
 				"error": InvalidFactorialInput,
@@ -67,9 +78,11 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 		}
 
 		if req.Input == nil {
-			logger.WithContext(ctx.UserContext()).Warn("input is required",
+			logger.WithContext(spanCtx).Warn("input is required",
 				zap.String(logger.FieldOperation, "validate_input"),
 			)
+
+			span.SetAttributes(attribute.String("error.type", "input_required"))
 
 			return ctx.Status(http.StatusUnprocessableEntity).JSON(&fiber.Map{
 				"error": InputIsRequired,
@@ -79,26 +92,29 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 		input := big.NewInt(0)
 		input, ok := input.SetString(*req.Input, base10)
 		if !ok {
-			logger.WithContext(ctx.UserContext()).Warn("invalid input format",
+			logger.WithContext(spanCtx).Warn("invalid input format",
 				zap.String("input_value", *req.Input),
 				zap.String(logger.FieldOperation, "validate_input"),
 			)
+
+			span.SetAttributes(attribute.String("error.type", "invalid_input_format"))
 
 			return ctx.Status(http.StatusBadRequest).JSON(&fiber.Map{
 				"error": InvalidFactorialInput,
 			})
 		}
 
-		logger.WithContext(ctx.UserContext()).Info("processing factorial calculation request",
+		logger.WithContext(spanCtx).Info("processing factorial calculation request",
 			zap.String("input", input.String()),
 			zap.String(logger.FieldOperation, "calculate_factorial"),
 		)
 
-		factorial, err := h.factorialService.Calculate(ctx.UserContext(), input)
+		span.SetAttributes(attribute.String("input", input.String()))
+		factorial, err := h.factorialService.Calculate(spanCtx, input)
 
 		if err != nil {
 			if errors.Is(err, pkg.ErrNumberTooSmall) {
-				logger.WithContext(ctx.UserContext()).Warn("input too small",
+				logger.WithContext(spanCtx).Warn("input too small",
 					zap.String("input", input.String()),
 					zap.String(logger.FieldOperation, "calculate_factorial"),
 				)
@@ -108,7 +124,7 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 				})
 			}
 			if errors.Is(err, pkg.ErrNumberTooLarge) {
-				logger.WithContext(ctx.UserContext()).Warn("input too large",
+				logger.WithContext(spanCtx).Warn("input too large",
 					zap.String("input", input.String()),
 					zap.String(logger.FieldOperation, "calculate_factorial"),
 				)
@@ -118,7 +134,7 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 				})
 			}
 
-			logger.WithContext(ctx.UserContext()).Error("factorial calculation failed",
+			logger.WithContext(spanCtx).Error("factorial calculation failed",
 				zap.Error(err),
 				zap.String("input", input.String()),
 				zap.String(logger.FieldOperation, "calculate_factorial"),
@@ -129,7 +145,7 @@ func (h *FactorialHandler) Calculate() fiber.Handler {
 			})
 		}
 
-		logger.WithContext(ctx.UserContext()).Info("factorial calculation completed successfully",
+		logger.WithContext(spanCtx).Info("factorial calculation completed successfully",
 			zap.String("input", input.String()),
 			zap.Int("output_length", len(factorial.String())),
 			zap.String(logger.FieldOperation, "calculate_factorial"),

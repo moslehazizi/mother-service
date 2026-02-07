@@ -13,6 +13,8 @@ import (
 	"mother-service/pkg/logger"
 	"time"
 
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
 	"go.uber.org/zap"
 )
 
@@ -49,7 +51,15 @@ func NewFactorialService(
 }
 
 func (service *factorialService) Calculate(ctx context.Context, number *big.Int) (*big.Int, error) {
-	logger.WithContext(ctx).Info("calculating factorial",
+	tracer := otel.Tracer("usecase.factorial")
+	spanCtx, span := tracer.Start(ctx, "Calculate")
+	defer span.End()
+
+	requestID := logger.GetRequestID(ctx)
+	span.SetAttributes(attribute.String("request_id", requestID))
+
+	span.SetAttributes(attribute.String("input", number.String()))
+	logger.WithContext(spanCtx).Info("calculating factorial",
 		zap.String(logger.FieldOperation, "calculate_factorial"),
 		zap.String("input", number.String()),
 	)
@@ -62,7 +72,7 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 
 			// If both are zero, ignore delay injection
 			if minDelay == 0 && maxDelay == 0 {
-				logger.WithContext(ctx).Warn("delay injection triggered but both min and max are zero, skipping delay",
+				logger.WithContext(spanCtx).Warn("delay injection triggered but both min and max are zero, skipping delay",
 					zap.String("input", number.String()),
 				)
 			} else {
@@ -72,7 +82,9 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 				maxMs := maxDelay.Milliseconds()
 				randomMs := pkg.RandomNumberBetween(minMs, maxMs)
 				delay := time.Duration(randomMs) * time.Millisecond
-				logger.WithContext(ctx).Info("delay injection triggered",
+				span.AddEvent("delay_injection_triggered")
+				span.SetAttributes(attribute.Int64("delay_ms", delay.Milliseconds()))
+				logger.WithContext(spanCtx).Info("delay injection triggered",
 					zap.String("input", number.String()),
 					zap.Int64("delay_ms", delay.Milliseconds()),
 					zap.Int64("min_delay_ms", minDelay.Milliseconds()),
@@ -87,7 +99,8 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	// Error injection: check if error injection rate is configured
 	if service.config != nil && service.config.Server.ErrorInjectionRate > 0 {
 		if pkg.RateDecision(service.config.Server.ErrorInjectionRate) {
-			logger.WithContext(ctx).Warn("error injection triggered",
+			span.AddEvent("error_injection_triggered")
+			logger.WithContext(spanCtx).Warn("error injection triggered",
 				zap.String("input", number.String()),
 			)
 
@@ -98,7 +111,8 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	// Calculate factorial
 	output, err := pkg.FactorialCalculatorWithBigInt(number)
 	if err != nil {
-		logger.WithContext(ctx).Error("failed to calculate factorial",
+		span.RecordError(err)
+		logger.WithContext(spanCtx).Error("failed to calculate factorial",
 			zap.Error(err),
 			zap.String("input", number.String()),
 			zap.String(logger.FieldOperation, "calculate_factorial"),
@@ -107,7 +121,8 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 		return nil, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, err)
 	}
 
-	logger.WithContext(ctx).Info("factorial calculated successfully",
+	span.SetAttributes(attribute.String("output_length", fmt.Sprintf("%d", len(output.String()))))
+	logger.WithContext(spanCtx).Info("factorial calculated successfully",
 		zap.String("input", number.String()),
 		zap.Int("output_length", len(output.String())),
 		zap.String(logger.FieldOperation, "calculate_factorial"),
@@ -119,13 +134,14 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	}
 
 	topic := service.config.Kafka.DatabaseTopic
-	logger.WithContext(ctx).Debug("marshaling factorial event",
+	logger.WithContext(spanCtx).Debug("marshaling factorial event",
 		zap.String(logger.FieldTopic, topic),
 		zap.String("input", number.String()),
 	)
 	bts, err := json.Marshal(event)
 	if err != nil {
-		logger.WithContext(ctx).Error("failed to marshal factorial event",
+		span.RecordError(err)
+		logger.WithContext(spanCtx).Error("failed to marshal factorial event",
 			zap.Error(err),
 			zap.String("input", number.String()),
 			zap.String(logger.FieldTopic, topic),
@@ -134,13 +150,16 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 		return nil, fmt.Errorf("failed to marshal event data: %w", err)
 	}
 
-	logger.WithContext(ctx).Debug("sending factorial event",
+	span.AddEvent("sending_factorial_event")
+	span.SetAttributes(attribute.Int64("payload_size", int64(len(bts))))
+	logger.WithContext(spanCtx).Debug("sending factorial event",
 		zap.String(logger.FieldTopic, topic),
 		zap.Int("payload_size", len(bts)),
 	)
-	err = service.eventProducer.SendEvent(ctx, bts, topic)
+	err = service.eventProducer.SendEvent(spanCtx, bts, topic)
 	if err != nil {
-		logger.WithContext(ctx).Error("failed to send factorial event",
+		span.RecordError(err)
+		logger.WithContext(spanCtx).Error("failed to send factorial event",
 			zap.Error(err),
 			zap.String(logger.FieldTopic, topic),
 			zap.String("input", number.String()),
@@ -148,7 +167,7 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 
 		return nil, fmt.Errorf("%w: %w", pkg.ErrFailedToSendEventData, err)
 	}
-	logger.WithContext(ctx).Info("successfully calculated and sent factorial event",
+	logger.WithContext(spanCtx).Info("successfully calculated and sent factorial event",
 		zap.String("input", number.String()),
 		zap.String(logger.FieldTopic, topic),
 	)
