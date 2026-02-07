@@ -6,6 +6,7 @@ import (
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository"
 	"mother-service/pkg/logger"
+	"strconv"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -55,7 +56,9 @@ func (r *factorialRepository) Create(ctx context.Context, factorial *entity.Fact
 		return fmt.Errorf("failed to create factorial record: %w", err)
 	}
 
-	span.SetAttributes(attribute.Int64("factorial_id", int64(factorial.ID)))
+	strID := strconv.FormatUint(uint64(factorial.ID), 10)
+
+	span.SetAttributes(attribute.String("factorial_id", strID))
 	logger.WithContext(spanCtx).Info("successfully created factorial record",
 		zap.Uint("factorial_id", factorial.ID),
 		zap.String("input", factorial.Input),
