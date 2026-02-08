@@ -1,5 +1,4 @@
 services:
-    services:
     mother-service-migration:
         image: challenge-mother-service:TAG_NAME
         container_name: challenge-mother-service-migration
