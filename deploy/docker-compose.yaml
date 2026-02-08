@@ -1,4 +1,14 @@
 services:
+    services:
+    mother-service-migration:
+        image: challenge-mother-service:TAG_NAME
+        container_name: challenge-mother-service-migration
+        restart: no
+        entrypoint: ["./main", "migrate", "up"]
+        env_file:
+            - ../.env
+        networks:
+            - backend
     mother-service:
         image: challenge-mother-service:TAG_NAME
         container_name: challenge-mother-service
@@ -9,6 +19,8 @@ services:
             - ../.env
         networks:
             - backend
+        depends_on:
+          - mother-service-migration
 
     mother-jobs-service:
       image: challenge-mother-service:TAG_NAME
