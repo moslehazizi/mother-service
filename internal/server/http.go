@@ -13,6 +13,7 @@ import (
 	"mother-service/pkg/telemetry"
 	"strconv"
 	"time"
+	psql "mother-service/pkg/database/postgres"
 
 	fiberSwagger "github.com/arsmn/fiber-swagger/v2"
 	"github.com/gofiber/fiber/v2"
@@ -114,7 +115,15 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 		}
 	}()
 
-	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
+	db, err := psql.New(&psql.DatabaseConfig{
+		Host:               cfg.Postgres.Host,
+		Port:               cfg.Postgres.Port,
+		User:               cfg.Postgres.User,
+		Password:           cfg.Postgres.Password,
+		Database:           cfg.Postgres.Database,
+		MaxOpenConnections: cfg.Postgres.MaxOpenConnection,
+		LogLevel:           psql.Silent,
+	})
 	if err != nil {
 		zap.L().Error("failed to connect to postgres", zap.Error(err))
 

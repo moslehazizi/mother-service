@@ -7,6 +7,7 @@ import (
 	"mother-service/internal/provider"
 	"mother-service/internal/repository/postgres"
 	"mother-service/internal/usecase"
+	psql "mother-service/pkg/database/postgres"
 	"mother-service/pkg/logger"
 
 	"go.uber.org/zap"
@@ -17,7 +18,15 @@ type CalculationConsumerJob struct {
 }
 
 func Serve(ctx context.Context, cfg *config.Config) error {
-	db, err := postgres.OpenConnection(ctx, cfg.Postgres)
+	db, err := psql.New(&psql.DatabaseConfig{
+		Host:               cfg.Postgres.Host,
+		Port:               cfg.Postgres.Port,
+		User:               cfg.Postgres.User,
+		Password:           cfg.Postgres.Password,
+		Database:           cfg.Postgres.Database,
+		MaxOpenConnections: cfg.Postgres.MaxOpenConnection,
+		LogLevel:           psql.Silent,
+	})
 	if err != nil {
 		return fmt.Errorf("could not open postgres connection: %w", err)
 	}

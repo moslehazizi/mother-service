@@ -5,20 +5,21 @@ import (
 	"fmt"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository"
+	"mother-service/pkg/database"
+	"mother-service/pkg/database/postgres"
 	"mother-service/pkg/logger"
 	"strconv"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.uber.org/zap"
-	"gorm.io/gorm"
 )
 
 type factorialRepository struct {
-	db *gorm.DB
+	db database.Database
 }
 
-func NewFactorialRepository(db *gorm.DB) repository.FactorialRepository {
+func NewFactorialRepository(db database.Database) repository.FactorialRepository {
 	zap.L().Info("initializing factorial repository",
 		zap.String(logger.FieldOperation, "initialize_repository"),
 	)
@@ -43,7 +44,7 @@ func (r *factorialRepository) Create(ctx context.Context, factorial *entity.Fact
 		zap.String(logger.FieldTable, "factorials"),
 	)
 
-	err := r.db.WithContext(spanCtx).Create(factorial).Error
+	err := postgres.QueryBuilder(spanCtx, r.db).WithContext(spanCtx).Create(factorial).Error
 	if err != nil {
 		span.RecordError(err)
 		logger.WithContext(spanCtx).Error("failed to create factorial record",

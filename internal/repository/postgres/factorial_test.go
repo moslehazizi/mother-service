@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"mother-service/config"
 	"mother-service/internal/domain/entity"
-	"mother-service/internal/repository/postgres/mocks"
+	"mother-service/pkg/database/postgres/mocks"
 	"os"
 	"regexp"
 	"testing"
