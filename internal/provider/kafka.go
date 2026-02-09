@@ -74,6 +74,10 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 			SASL: mechanism,
 		}
 	} else {
+		dialer = &kafka.Dialer{
+			Timeout:   cfg.Kafka.DialerTimeout,
+			DualStack: true,
+		}
 		logger.WithContext(ctx).Info("no authentication configured for Kafka producer")
 	}
 
