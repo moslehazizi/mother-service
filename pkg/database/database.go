@@ -1,6 +1,10 @@
 package database
 
-import "context"
+import (
+	"context"
+
+	"gorm.io/gorm"
+)
 
 type Database interface {
 	Ping() error
@@ -11,6 +15,7 @@ type Database interface {
 	Commit() error
 	Rollback() error
 	Client() Database
+	DBClient() *gorm.DB
 }
 
 type ContextKey string

@@ -73,6 +73,12 @@ to quickly create a Cobra application.`,
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
 
+		// Ensure database and table exist before starting the jobs
+		if err := ensureDatabaseAndTable(ctx, &cfg); err != nil {
+			zap.L().Error("failed to ensure database and table", zap.Error(err))
+			os.Exit(1)
+		}
+
 		conn, err := initConn()
 		if err != nil {
 			_, _ = os.Stderr.WriteString("could not initialize grpc conn to otel collector: " + err.Error() + "\n")
