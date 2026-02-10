@@ -164,6 +164,10 @@ func (d *Database) Rollback() error {
 	return d.DB.Rollback().Error
 }
 
+func (d *Database) DBClient() *gorm.DB {
+	return d.DB
+}
+
 func QueryBuilder(ctx context.Context, db database.Database) *gorm.DB {
 	//nolint
 	return db.WithContext(ctx).(*Database).DB

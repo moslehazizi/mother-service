@@ -10,10 +10,10 @@ import (
 	"mother-service/internal/server/handler"
 	"mother-service/internal/server/middleware"
 	"mother-service/internal/usecase"
+	psql "mother-service/pkg/database/postgres"
 	"mother-service/pkg/telemetry"
 	"strconv"
 	"time"
-	psql "mother-service/pkg/database/postgres"
 
 	fiberSwagger "github.com/arsmn/fiber-swagger/v2"
 	"github.com/gofiber/fiber/v2"
