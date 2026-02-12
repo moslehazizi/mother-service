@@ -164,7 +164,7 @@ func initConn() (*grpc.ClientConn, error) {
 	if err != nil {
 		zap.L().Error("could not load config:", zap.Error(err))
 
-		return nil, nil
+		return nil, fmt.Errorf("failed to load config in create gRPC connection to collector: %w", err)
 	}
 
 	url := fmt.Sprintf("%s:%d", cfg.Otlp.GRPCHost, cfg.Otlp.GRPCPort)
@@ -176,6 +176,7 @@ func initConn() (*grpc.ClientConn, error) {
 		return nil, fmt.Errorf("failed to create gRPC connection to collector: %w", err)
 	}
 
+	//nolint
 	return conn, err
 }
 

@@ -14,7 +14,6 @@ WORKDIR /app
 # Copy go mod files first for better layer caching
 COPY go.mod go.sum ./
 
-# Download dependencies
 RUN go mod download
 
 # Copy source code

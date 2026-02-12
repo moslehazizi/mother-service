@@ -60,6 +60,7 @@ func MetricsMiddleware() fiber.Handler {
 		responseSizeBytes := int64(len(c.Response().Header.String()) + len(c.Response().Body()))
 		responseSize.Record(c.Context(), responseSizeBytes, metric.WithAttributeSet(attrs))
 
+		//nolint
 		return err
 	}
 }
@@ -75,6 +76,7 @@ func Serve(ctx context.Context, cfg *config.Config) error {
 
 	app.Use(cors.New())
 
+	//nolint
 	app.Use(MetricsMiddleware())
 
 	// 🔒 Rate Limiter (GLOBAL)

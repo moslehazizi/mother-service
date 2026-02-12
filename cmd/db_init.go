@@ -94,6 +94,7 @@ func ensureDatabase(ctx context.Context, cfg *config.Config) error {
 
 	if exists {
 		zap.L().Info("database already exists", zap.String("database", cfg.Postgres.Database))
+
 		return nil
 	}
 
@@ -105,6 +106,7 @@ func ensureDatabase(ctx context.Context, cfg *config.Config) error {
 	}
 
 	zap.L().Info("database created successfully", zap.String("database", cfg.Postgres.Database))
+
 	return nil
 }
 
@@ -138,6 +140,7 @@ func ensureTable(ctx context.Context, cfg *config.Config) error {
 
 	if tableExists {
 		zap.L().Info("table already exists", zap.String("table", cfg.Postgres.Table))
+
 		return nil
 	}
 
@@ -148,5 +151,6 @@ func ensureTable(ctx context.Context, cfg *config.Config) error {
 	}
 
 	zap.L().Info("table created successfully", zap.String("table", cfg.Postgres.Table))
+
 	return nil
 }

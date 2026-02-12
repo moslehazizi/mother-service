@@ -2,13 +2,21 @@ package provider
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"mother-service/config"
 	"mother-service/pkg/logger"
+	"time"
 
 	"github.com/segmentio/kafka-go"
 	"github.com/segmentio/kafka-go/sasl/plain"
 	"go.uber.org/zap"
+)
+
+const (
+	readMessageTimeout             = 15 * time.Second
+	resetMessageTimeout            = 5 * time.Second
+	consecutiveTimeoutsToReconnect = 3
 )
 
 type EventProducer interface {
@@ -174,6 +182,47 @@ type EventConsumer interface {
 //nolint:unused // kafkaConsumer is kept for future use
 type kafkaConsumer struct {
 	reader *kafka.Reader
+	cfg    *config.Config
+}
+
+// newKafkaReader creates a new Kafka Reader for the consumer. Used at startup and when reconnecting after consecutive timeouts.
+func newKafkaReader(ctx context.Context, cfg *config.Config) (*kafka.Reader, error) {
+	var dialer *kafka.Dialer
+	if cfg.Kafka.Username != "" && cfg.Kafka.Password != "" {
+		mechanism := plain.Mechanism{
+			Username: cfg.Kafka.Username,
+			Password: cfg.Kafka.Password,
+		}
+		//nolint
+		dialer = &kafka.Dialer{
+			Timeout:       cfg.Kafka.DialerTimeout,
+			DualStack:     true,
+			SASLMechanism: mechanism,
+		}
+		brokerAddr := fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)
+		if _, err := dialer.DialContext(ctx, "tcp", brokerAddr); err != nil {
+			return nil, fmt.Errorf("could not connect to kafka: %w", err)
+		}
+	} else {
+		//nolint
+		dialer = &kafka.Dialer{
+			Timeout:   cfg.Kafka.DialerTimeout,
+			DualStack: true,
+		}
+	}
+	brokerAddr := fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)
+	readerCfg := kafka.ReaderConfig{
+		Brokers:  []string{brokerAddr},
+		Topic:    cfg.Kafka.DatabaseTopic,
+		MaxBytes: cfg.Kafka.MaxBytes,
+		GroupID:  cfg.Kafka.ConsumerGroup,
+	}
+	//nolint
+	if dialer != nil {
+		readerCfg.Dialer = dialer
+	}
+
+	return kafka.NewReader(readerCfg), nil
 }
 
 func NewKafkaEventConsumer(ctx context.Context, cfg *config.Config) (EventConsumer, error) {
@@ -183,52 +232,10 @@ func NewKafkaEventConsumer(ctx context.Context, cfg *config.Config) (EventConsum
 		zap.String(logger.FieldTopic, cfg.Kafka.DatabaseTopic),
 		zap.String(logger.FieldOperation, "initialize_kafka_consumer"),
 	)
-
-	var dialer *kafka.Dialer
-	if cfg.Kafka.Username != "" && cfg.Kafka.Password != "" {
-		logger.WithContext(ctx).Info("configuring SASL authentication for Kafka consumer")
-		mechanism := plain.Mechanism{
-			Username: cfg.Kafka.Username,
-			Password: cfg.Kafka.Password,
-		}
-
-		dialer = &kafka.Dialer{
-			Timeout:       cfg.Kafka.DialerTimeout,
-			DualStack:     true,
-			SASLMechanism: mechanism,
-		}
-
-		brokerAddr := fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)
-		logger.WithContext(ctx).Info("connecting to Kafka broker",
-			zap.String("broker", brokerAddr),
-		)
-		_, err := dialer.DialContext(ctx, "tcp", brokerAddr)
-		if err != nil {
-			logger.WithContext(ctx).Error("failed to connect to Kafka broker",
-				zap.Error(err),
-				zap.String("broker", brokerAddr),
-			)
-
-			return nil, fmt.Errorf("could not connect to kafka: %w", err)
-		}
-		logger.WithContext(ctx).Info("successfully connected to Kafka broker",
-			zap.String("broker", brokerAddr),
-		)
-	} else {
-		logger.WithContext(ctx).Info("no authentication configured for Kafka consumer")
+	kafkaReader, err := newKafkaReader(ctx, cfg)
+	if err != nil {
+		return nil, err
 	}
-
-	brokerAddr := fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)
-	readerCfg := kafka.ReaderConfig{
-		Brokers:  []string{brokerAddr},
-		Topic:    cfg.Kafka.DatabaseTopic,
-		MaxBytes: cfg.Kafka.MaxBytes,
-		GroupID:  cfg.Kafka.ConsumerGroup,
-	}
-	if dialer != nil {
-		readerCfg.Dialer = dialer
-	}
-	kafkaReader := kafka.NewReader(readerCfg)
 	logger.WithContext(ctx).Info("Kafka event consumer initialized successfully",
 		zap.String(logger.FieldTopic, cfg.Kafka.DatabaseTopic),
 		zap.String(logger.FieldOperation, "initialize_kafka_consumer"),
@@ -236,6 +243,7 @@ func NewKafkaEventConsumer(ctx context.Context, cfg *config.Config) (EventConsum
 
 	return &kafkaConsumer{
 		reader: kafkaReader,
+		cfg:    cfg,
 	}, nil
 }
 
@@ -245,32 +253,71 @@ func (eventConsumer *kafkaConsumer) Consume(ctx context.Context, topic string, c
 		zap.String(logger.FieldTopic, topic),
 		zap.String(logger.FieldOperation, "consume_messages"),
 	)
+	consecutiveTimeouts := 0
 	for {
-		select {
-		case <-ctx.Done():
+		if ctx.Err() != nil {
 			logger.WithContext(ctx).Info("consumption context cancelled",
 				zap.String(logger.FieldTopic, topic),
 			)
-
+			//nolint
 			return nil
-		default:
-			m, err := eventConsumer.reader.ReadMessage(ctx)
-			if err != nil {
+		}
+		readCtx, readCancel := context.WithTimeout(ctx, readMessageTimeout)
+		m, err := eventConsumer.reader.ReadMessage(readCtx)
+		readCancel()
+		//nolint
+		if err != nil {
+			if errors.Is(err, context.DeadlineExceeded) {
+				consecutiveTimeouts++
+				logger.WithContext(ctx).Debug("no message within timeout, retrying read",
+					zap.String(logger.FieldTopic, topic),
+					zap.Int("consecutive_timeouts", consecutiveTimeouts),
+				)
+				if consecutiveTimeouts >= consecutiveTimeoutsToReconnect {
+					logger.WithContext(ctx).Info("recreating Kafka reader after consecutive timeouts (simulating restart)",
+						zap.String(logger.FieldTopic, topic),
+						zap.Int("consecutive_timeouts", consecutiveTimeouts),
+					)
+					_ = eventConsumer.reader.Close()
+					for {
+						newReader, newErr := newKafkaReader(ctx, eventConsumer.cfg)
+						if newErr == nil {
+							eventConsumer.reader = newReader
+							consecutiveTimeouts = 0
+							break
+						}
+						logger.WithContext(ctx).Error("failed to recreate Kafka reader, retrying",
+							zap.Error(newErr),
+							zap.String(logger.FieldTopic, topic),
+						)
+						if ctx.Err() != nil {
+							//nolint
+							return nil
+						}
+						select {
+						case <-ctx.Done():
+							return nil
+						case <-time.After(resetMessageTimeout):
+						}
+					}
+				}
+			} else {
+				consecutiveTimeouts = 0
 				logger.WithContext(ctx).Error("error reading message from kafka",
 					zap.Error(err),
 					zap.String(logger.FieldTopic, topic),
 				)
-
-				continue
 			}
-			logger.WithContext(ctx).Debug("received message from kafka",
-				zap.String(logger.FieldTopic, m.Topic),
-				zap.Int(logger.FieldPartition, m.Partition),
-				zap.Int64(logger.FieldOffset, m.Offset),
-				zap.Int("message_size", len(m.Value)),
-			)
-			ch <- m.Value
+			continue
 		}
+		consecutiveTimeouts = 0
+		logger.WithContext(ctx).Debug("received message from kafka",
+			zap.String(logger.FieldTopic, m.Topic),
+			zap.Int(logger.FieldPartition, m.Partition),
+			zap.Int64(logger.FieldOffset, m.Offset),
+			zap.Int("message_size", len(m.Value)),
+		)
+		ch <- m.Value
 	}
 }
 

@@ -1,9 +1,9 @@
 package mocks
 
 import (
+	"fmt"
 	"mother-service/pkg/database"
 	pg "mother-service/pkg/database/postgres"
-	"fmt"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/mock"

@@ -11,6 +11,7 @@ import (
 	"mother-service/internal/repository"
 	"mother-service/pkg"
 	"mother-service/pkg/logger"
+	"strconv"
 	"time"
 
 	"go.opentelemetry.io/otel"
@@ -121,7 +122,7 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 		return nil, fmt.Errorf("%w, %w", pkg.ErrUnableToCalculateFactorial, err)
 	}
 
-	span.SetAttributes(attribute.String("output_length", fmt.Sprintf("%d", len(output.String()))))
+	span.SetAttributes(attribute.String("output_length", strconv.Itoa(len(output.String()))))
 	logger.WithContext(spanCtx).Info("factorial calculated successfully",
 		zap.String("input", number.String()),
 		zap.Int("output_length", len(output.String())),

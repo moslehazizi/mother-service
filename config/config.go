@@ -61,7 +61,7 @@ type Kafka struct {
 	Host          string        `envconfig:"KAFKA_HOST"`
 	Port          int           `envconfig:"KAFKA_PORT"`
 	Username      string        `envconfig:"KAFKA_USERNAME"`
-	Password      string        `envconfig:"KAFKA_PASSWORD"`
+	Password      string        `envconfig:"KAFKA_PASSWORD" json:"-"`
 	DatabaseTopic string        `envconfig:"KAFKA_DATABASE_TOPIC"`
 	LiveFeedTopic string        `envconfig:"KAFKA_LIVE_FEED_TOPIC"`
 	DialerTimeout time.Duration `envconfig:"KAFKA_DIALER_TIMEOUT" default:"10s"`
@@ -76,7 +76,7 @@ type Postgres struct {
 	Host               string        `envconfig:"POSTGRES_HOST"`
 	Port               int           `envconfig:"POSTGRES_PORT"`
 	User               string        `envconfig:"POSTGRES_USER"`
-	Password           string        `envconfig:"POSTGRES_PASSWORD"`
+	Password           string        `envconfig:"POSTGRES_PASSWORD" json:"-"`
 	Database           string        `envconfig:"POSTGRES_DATABASE"`
 	Table              string        `envconfig:"POSTGRES_TABLE"`
 	SSLMode            string        `envconfig:"POSTGRES_SSL_MODE"`
