@@ -1,7 +1,7 @@
 # This Docker file is suitable to build docker images on local with Iran repositories. 
 # Multi-stage Dockerfile for optimized image size
 # Build stage
-FROM golang:1.25.7-alpine AS builder
+FROM docker.hyperclouds.ir/golang:1.25.7-alpine AS builder
 
 RUN echo "https://alpine.hyperclouds.ir/alpine/v3.21/main" > /etc/apk/repositories && \
     echo "https://alpine.hyperclouds.ir/alpine/v3.21/community" >> /etc/apk/repositories 
@@ -23,7 +23,7 @@ COPY . .
 RUN CGO_ENABLED=1 go build -ldflags="-w -s" -tags static,musl -o /app/main ./
 
 # Runtime stage - minimal Alpine image
-FROM alpine:3.21
+FROM docker.hyperclouds.ir/alpine:3.21
 
 RUN echo "https://alpine.hyperclouds.ir/alpine/v3.21/main" > /etc/apk/repositories && \
     echo "https://alpine.hyperclouds.ir/alpine/v3.21/community" >> /etc/apk/repositories 
