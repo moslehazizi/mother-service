@@ -72,6 +72,7 @@ type Kafka struct {
 	MaxAttempts       int           `envconfig:"KAFKA_MAX_ATTEMPTS" default:"10"`
 	WriteTimeout      time.Duration `envconfig:"KAFKA_WRITE_TIME_OUT" default:"1ms"`
 	AttemptsSleepTime time.Duration `envconfig:"KAFKA_ATTEMPTS_SLEEP_TIME" default:"100ms"`
+	ConsumerGroup     string        `envconfig:"KAFKA_CONSUMER_GROUP" default:"factorial-consumer-group"`
 }
 
 type Postgres struct {

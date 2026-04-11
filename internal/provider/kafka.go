@@ -237,6 +237,7 @@ func newKafkaReader(ctx context.Context, cfg *config.Config) (*kafka.Reader, err
 		Brokers:  []string{brokerAddr},
 		Topic:    cfg.Kafka.DatabaseTopic,
 		MaxBytes: cfg.Kafka.MaxBytes,
+		GroupID:  cfg.Kafka.ConsumerGroup,
 	}
 	//nolint
 	if dialer != nil {
