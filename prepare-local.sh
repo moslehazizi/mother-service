@@ -27,7 +27,7 @@ if [[ "$(echo "$DOCKERFILE" | tr '[:upper:]' '[:lower:]')" == *vendor ]]; then
   rm -rfv ./vendor > /dev/null
   echo "vendoring"
   go mod vendor
-  CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -ldflags="-w -s" -tags static,musl -o main ./
+  CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-w -s" -tags static,musl -o main ./
   rm -rfv ./vendor > /dev/null
 fi
 
