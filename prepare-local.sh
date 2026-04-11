@@ -23,6 +23,14 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$(echo "$DOCKERFILE" | tr '[:upper:]' '[:lower:]')" == *vendor ]]; then
+  rm -rfv ./vendor > /dev/null
+  echo "vendoring"
+  go mod vendor
+  CGO_ENABLED=1 go build -ldflags="-w -s" -tags static,musl -o main ./
+  rm -rfv ./vendor > /dev/null
+fi
+
 echo "preparing mother service image and kubernetes configs..."
 echo "Using Dockerfile: $DOCKERFILE"
 
