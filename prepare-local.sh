@@ -23,11 +23,31 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+
 if [[ "$(echo "$DOCKERFILE" | tr '[:upper:]' '[:lower:]')" == *vendor ]]; then
-  rm -rfv ./vendor > /dev/null
   echo "vendoring"
+  rm -rfv ./vendor > /dev/null
   go mod vendor
-  CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags="-w -s" -tags static,musl -o main ./
+
+  # === Auto-detect host architecture and set GOARCH for Linux container ===
+  HOST_ARCH=$(uname -m)
+  case "$HOST_ARCH" in
+      arm64|aarch64)
+          GOARCH="arm64"
+          ;;
+      x86_64|amd64)
+          GOARCH="amd64"
+          ;;
+      *)
+          echo "Warning: Unknown architecture '$HOST_ARCH'. Defaulting to amd64."
+          GOARCH="amd64"
+          ;;
+  esac
+
+  echo "Detected host architecture: $HOST_ARCH → Building for linux/$GOARCH"
+
+  CGO_ENABLED=0 GOOS=linux GOARCH=$GOARCH go build -ldflags="-w -s" -tags static,musl -o main ./
+
   rm -rfv ./vendor > /dev/null
 fi
 
