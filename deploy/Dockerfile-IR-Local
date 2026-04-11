@@ -3,8 +3,8 @@
 # Build stage
 FROM hub.megan.ir/golang:1.25.7-alpine AS builder
 
-RUN echo "https://hub.megan.ir/alpine/v3.21/main" > /etc/apk/repositories && \
-    echo "https://hub.megan.ir/alpine/v3.21/community" >> /etc/apk/repositories 
+RUN echo "https://hub.megan.ir/alpine/v3.20/main" > /etc/apk/repositories && \
+    echo "https://hub.megan.ir/alpine/v3.20/community" >> /etc/apk/repositories 
 
 # Install build dependencies only
 RUN apk update && apk add --no-cache make git librdkafka-dev build-base
@@ -23,10 +23,10 @@ COPY . .
 RUN CGO_ENABLED=1 go build -ldflags="-w -s" -tags static,musl -o /app/main ./
 
 # Runtime stage - minimal Alpine image
-FROM hub.megan.ir/alpine:3.21
+FROM hub.megan.ir/alpine:3.20
 
-RUN echo "https://hub.megan.ir/alpine/v3.21/main" > /etc/apk/repositories && \
-    echo "https://hub.megan.ir/alpine/v3.21/community" >> /etc/apk/repositories 
+RUN echo "https://hub.megan.ir/alpine/v3.20/main" > /etc/apk/repositories && \
+    echo "https://hub.megan.ir/alpine/v3.20/community" >> /etc/apk/repositories 
 
 # Install only runtime dependencies
 RUN apk update && apk add --no-cache ca-certificates && \
