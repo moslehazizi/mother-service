@@ -26,6 +26,7 @@ type EventProducer interface {
 
 type kafkaEventProducer struct {
 	writer *kafka.Writer
+	cfg    *config.Config
 }
 
 func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProducer, error) {
@@ -90,11 +91,14 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 	}
 
 	kafkaWriter := &kafka.Writer{
-		Addr:         kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
-		Balancer:     &kafka.Hash{},
-		BatchTimeout: cfg.Kafka.BatchTimeout,
-		BatchSize:    cfg.Kafka.BatchSize,
-		BatchBytes:   int64(cfg.Kafka.BatchBytes),
+		Addr:                   kafka.TCP(fmt.Sprintf("%s:%d", cfg.Kafka.Host, cfg.Kafka.Port)),
+		Balancer:               &kafka.Hash{},
+		BatchTimeout:           cfg.Kafka.BatchTimeout,
+		BatchSize:              cfg.Kafka.BatchSize,
+		BatchBytes:             int64(cfg.Kafka.BatchBytes),
+		AllowAutoTopicCreation: true,
+		MaxAttempts:            cfg.Kafka.MaxAttempts,
+		WriteTimeout:           cfg.Kafka.WriteTimeout,
 	}
 
 	if transport != nil {
@@ -118,6 +122,7 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 
 	return &kafkaEventProducer{
 		writer: kafkaWriter,
+		cfg:    cfg,
 	}, nil
 }
 
@@ -128,12 +133,29 @@ func (eventProducer *kafkaEventProducer) SendEvent(ctx context.Context, payload 
 		zap.String(logger.FieldOperation, "send_event"),
 	)
 
-	err := eventProducer.writer.WriteMessages(ctx,
-		kafka.Message{
-			Topic: topic,
-			Value: payload,
-		},
-	)
+	var err error
+	for range eventProducer.cfg.Kafka.MaxAttempts {
+		err = eventProducer.writer.WriteMessages(ctx,
+			kafka.Message{
+				Topic: topic,
+				Value: payload,
+			},
+		)
+
+		if err != nil {
+			logger.WithContext(ctx).Error("failed to send event",
+				zap.Error(err),
+				zap.String(logger.FieldTopic, topic),
+				zap.String(logger.FieldOperation, "send_event"),
+			)
+
+			time.Sleep(eventProducer.cfg.Kafka.AttemptsSleepTime)
+
+			continue
+		}
+
+		break
+	}
 
 	if err != nil {
 		logger.WithContext(ctx).Error("failed to send event",
@@ -215,7 +237,6 @@ func newKafkaReader(ctx context.Context, cfg *config.Config) (*kafka.Reader, err
 		Brokers:  []string{brokerAddr},
 		Topic:    cfg.Kafka.DatabaseTopic,
 		MaxBytes: cfg.Kafka.MaxBytes,
-		GroupID:  cfg.Kafka.ConsumerGroup,
 	}
 	//nolint
 	if dialer != nil {

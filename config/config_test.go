@@ -95,6 +95,9 @@ func TestLoadConfig(t *testing.T) {
 		expectedKafkaBatchTimeout := 10 * time.Millisecond
 		expectedKafkaBatchSize := 2000
 		expectedKafkaBatchBytes := 2000000 // 2MB
+		expectedKafkaMaxAttempts := 10
+		expectedKafkaWriteTimeout := 1 * time.Millisecond
+		expectedKafkaAttemptsSleepTime := 100 * time.Millisecond
 
 		os.Setenv("KAFKA_HOST", expectedKafkaHost)
 		os.Setenv("KAFKA_PORT", strconv.Itoa(expectedKafkaPort))
@@ -108,6 +111,9 @@ func TestLoadConfig(t *testing.T) {
 		os.Setenv("KAFKA_BATCH_TIMEOUT", fmt.Sprintf("%v", expectedKafkaBatchTimeout))
 		os.Setenv("KAFKA_BATCH_SIZE", strconv.Itoa(expectedKafkaBatchSize))
 		os.Setenv("KAFKA_BATCH_BYTES", strconv.Itoa(expectedKafkaBatchBytes))
+		os.Setenv("KAFKA_MAX_ATTEMPTS", strconv.Itoa(expectedKafkaMaxAttempts))
+		os.Setenv("KAFKA_WRITE_TIME_OUT", fmt.Sprintf("%v", expectedKafkaWriteTimeout))
+		os.Setenv("KAFKA_ATTEMPTS_SLEEP_TIME", fmt.Sprintf("%v", expectedKafkaAttemptsSleepTime))
 
 		cfg, err := LoadConfig()
 
@@ -120,11 +126,12 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Kafka.LiveFeedTopic, expectedKafkaLiveFeedTopic)
 		assert.Equal(t, cfg.Kafka.DialerTimeout, expectedKafkaDialerTimeout)
 		assert.Equal(t, cfg.Kafka.MaxBytes, expectedKafkaMaxBytes)
-		assert.Equal(t, cfg.Kafka.ConsumerGroup, expectedKafkaConsumerGroup)
 		assert.Equal(t, cfg.Kafka.BatchTimeout, expectedKafkaBatchTimeout)
 		assert.Equal(t, cfg.Kafka.BatchSize, expectedKafkaBatchSize)
 		assert.Equal(t, cfg.Kafka.BatchBytes, expectedKafkaBatchBytes)
-
+		assert.Equal(t, cfg.Kafka.MaxAttempts, expectedKafkaMaxAttempts)
+		assert.Equal(t, cfg.Kafka.WriteTimeout, expectedKafkaWriteTimeout)
+		assert.Equal(t, cfg.Kafka.AttemptsSleepTime, expectedKafkaAttemptsSleepTime)
 	})
 
 	t.Run("success fetch kafka config without username and password", func(t *testing.T) {
@@ -216,6 +223,9 @@ func TestLoadConfig(t *testing.T) {
 		expectedDefaultLogLevel := "info"
 		expectedDefaultLogFormat := "json"
 		expectedDefaultLogOutput := "stdout"
+		expectedKafkaMaxAttempts := 10
+		expectedKafkaWriteTimeout := 1 * time.Millisecond
+		expectedKafkaAttemptsSleepTime := 100 * time.Millisecond
 
 		// Unset Kafka environment variables to test defaults
 		os.Unsetenv("SERVICE_ID")
@@ -235,6 +245,10 @@ func TestLoadConfig(t *testing.T) {
 		os.Unsetenv("LOG_LEVEL")
 		os.Unsetenv("LOG_FORMAT")
 		os.Unsetenv("LOG_OUTPUT")
+
+		os.Unsetenv("KAFKA_MAX_ATTEMPTS")
+		os.Unsetenv("KAFKA_WRITE_TIME_OUT")
+		os.Unsetenv("KAFKA_ATTEMPTS_SLEEP_TIME")
 
 		cfg, err := LoadConfig()
 
@@ -262,6 +276,9 @@ func TestLoadConfig(t *testing.T) {
 		assert.Equal(t, cfg.Logger.Level, expectedDefaultLogLevel)
 		assert.Equal(t, cfg.Logger.Format, expectedDefaultLogFormat)
 		assert.Equal(t, cfg.Logger.Output, expectedDefaultLogOutput)
+		assert.Equal(t, cfg.Kafka.MaxAttempts, expectedKafkaMaxAttempts)
+		assert.Equal(t, cfg.Kafka.WriteTimeout, expectedKafkaWriteTimeout)
+		assert.Equal(t, cfg.Kafka.AttemptsSleepTime, expectedKafkaAttemptsSleepTime)
 	})
 
 	t.Run("error - invalid environment variable value", func(t *testing.T) {

@@ -1,10 +1,10 @@
 # This Docker file is suitable to build docker images on local with Iran repositories. 
 # Multi-stage Dockerfile for optimized image size
 # Build stage
-FROM docker.hyperclouds.ir/golang:1.25.7-alpine AS builder
+FROM hub.megan.ir/golang:1.25.7-alpine AS builder
 
-RUN echo "https://alpine.hyperclouds.ir/alpine/v3.21/main" > /etc/apk/repositories && \
-    echo "https://alpine.hyperclouds.ir/alpine/v3.21/community" >> /etc/apk/repositories 
+RUN echo "https://hub.megan.ir/alpine/v3.21/main" > /etc/apk/repositories && \
+    echo "https://hub.megan.ir/alpine/v3.21/community" >> /etc/apk/repositories 
 
 # Install build dependencies only
 RUN apk update && apk add --no-cache make git librdkafka-dev build-base
@@ -14,7 +14,7 @@ WORKDIR /app
 # Copy go mod files first for better layer caching
 COPY go.mod go.sum ./
 
-RUN GOPROXY=https://go.hyperclouds.ir,direct go mod download
+RUN GOPROXY=https://hub.megan.ir/go,direct go mod download
 
 # Copy source code
 COPY . .
@@ -23,10 +23,10 @@ COPY . .
 RUN CGO_ENABLED=1 go build -ldflags="-w -s" -tags static,musl -o /app/main ./
 
 # Runtime stage - minimal Alpine image
-FROM docker.hyperclouds.ir/alpine:3.21
+FROM hub.megan.ir/alpine:3.21
 
-RUN echo "https://alpine.hyperclouds.ir/alpine/v3.21/main" > /etc/apk/repositories && \
-    echo "https://alpine.hyperclouds.ir/alpine/v3.21/community" >> /etc/apk/repositories 
+RUN echo "https://hub.megan.ir/alpine/v3.21/main" > /etc/apk/repositories && \
+    echo "https://hub.megan.ir/alpine/v3.21/community" >> /etc/apk/repositories 
 
 # Install only runtime dependencies
 RUN apk update && apk add --no-cache ca-certificates && \
