@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/google/uuid"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.uber.org/zap"
@@ -130,8 +131,9 @@ func (service *factorialService) Calculate(ctx context.Context, number *big.Int)
 	)
 
 	event := &entity.FactorialEvent{
-		Input:  number,
-		Output: output,
+		EventID: uuid.New().String(),
+		Input:   number,
+		Output:  output,
 	}
 
 	topic := service.config.Kafka.DatabaseTopic
@@ -247,8 +249,9 @@ func (service *factorialService) StoreFactorialResult(ctx context.Context, msg [
 	}
 
 	factorial := &entity.Factorial{
-		Input:  data.Input.String(),
-		Output: data.Output.String(),
+		EventID: data.EventID,
+		Input:   data.Input.String(),
+		Output:  data.Output.String(),
 	}
 
 	err = service.factorialRepo.Create(ctx, factorial)

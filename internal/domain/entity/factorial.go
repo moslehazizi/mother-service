@@ -9,13 +9,15 @@ import (
 
 type Factorial struct {
 	gorm.Model
-	Input  string
-	Output string
+	EventID string `gorm:"uniqueIndex;not null"`
+	Input   string
+	Output  string
 }
 
 type FactorialEvent struct {
-	Input  *big.Int `json:"input"`
-	Output *big.Int `json:"output"`
+	EventID string   `json:"event_id"`
+	Input   *big.Int `json:"input"`
+	Output  *big.Int `json:"output"`
 }
 
 type LiveFeedEvent struct {

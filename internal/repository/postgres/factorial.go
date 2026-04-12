@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"mother-service/internal/domain/entity"
 	"mother-service/internal/repository"
@@ -10,6 +11,7 @@ import (
 	"mother-service/pkg/logger"
 	"strconv"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.uber.org/zap"
@@ -46,6 +48,25 @@ func (r *factorialRepository) Create(ctx context.Context, factorial *entity.Fact
 
 	err := postgres.QueryBuilder(spanCtx, r.db).WithContext(spanCtx).Create(factorial).Error
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			logger.WithContext(spanCtx).Info("duplicate event ignored",
+				zap.String("event_id", factorial.EventID),
+			)
+
+			strID := strconv.FormatUint(uint64(factorial.ID), 10)
+
+			span.SetAttributes(attribute.String("factorial_id", strID))
+			logger.WithContext(spanCtx).Info("successfully created factorial record",
+				zap.Uint("factorial_id", factorial.ID),
+				zap.String("input", factorial.Input),
+				zap.String(logger.FieldOperation, "create_factorial"),
+				zap.String(logger.FieldTable, "factorials"),
+			)
+
+			return nil
+		}
+
 		span.RecordError(err)
 		logger.WithContext(spanCtx).Error("failed to create factorial record",
 			zap.Error(err),

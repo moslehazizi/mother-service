@@ -97,8 +97,6 @@ func NewKafkaEventProducer(ctx context.Context, cfg *config.Config) (EventProduc
 		BatchSize:              cfg.Kafka.BatchSize,
 		BatchBytes:             int64(cfg.Kafka.BatchBytes),
 		AllowAutoTopicCreation: true,
-		MaxAttempts:            cfg.Kafka.MaxAttempts,
-		WriteTimeout:           cfg.Kafka.WriteTimeout,
 	}
 
 	if transport != nil {
